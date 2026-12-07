@@ -3,7 +3,7 @@ import Kicker from '../common/Kicker.jsx';
 import Button from '../common/Button.jsx';
 import Icon from '../common/Icon.jsx';
 import { MapleLeaf } from '../common/LogoMark.jsx';
-import { COMPANY } from '../../constants/company.js';
+import { COMPANY, BRAND } from '../../constants/company.js';
 import heroImage from '../../assets/images/hero-rmc.webp';
 import heroImageLarge from '../../assets/images/hero-rmc-2880.webp';
 import heroMobile from '../../assets/images/hero-rmc-mobile.webp';
@@ -26,6 +26,7 @@ export default function HomeHero() {
         <div className="hero-inner">
           <Kicker>{COMPANY.motto}</Kicker>
           <h1 id="hero-title">Professional Moving Services Across Canada</h1>
+          <p className="lead">{BRAND.message}</p>
           <div className="hero-services" aria-label="Services">
             {HERO_SERVICES.map((row) => (
               <ul key={row[0]}>{row.map((s) => <li key={s}>{s}</li>)}</ul>

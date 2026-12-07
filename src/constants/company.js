@@ -8,10 +8,14 @@ export const COMPANY = {
   /** The company motto — used everywhere a tagline or slogan appears. */
   motto: 'Movers You Can Trust',
   services: 'Moving • Junk Removal • Storage',
-  phone: '+1 (306) 880 4560',
-  phoneTel: '+13068804560',
-  phone2: '+1 (306) 202 7026',
-  phone2Tel: '+13062027026',
+  /** Toll-free — the primary number shown everywhere a single phone number appears. */
+  phone: '1-888-221-1443',
+  phoneTel: '+18882211443',
+  /** Local Saskatoon lines — shown alongside the toll-free number where more than one appears. */
+  phone2: '+1 (306) 880 4560',
+  phone2Tel: '+13068804560',
+  phone3: '+1 (306) 202 7026',
+  phone3Tel: '+13062027026',
   email: 'info@realmovingcanada.ca',
   website: 'www.realmovingcanada.ca',
   address: {
@@ -21,6 +25,16 @@ export const COMPANY = {
     provinceCode: 'SK',
     postal: 'S7V 1R9',
   },
+};
+
+/**
+ * The three brand lines to use consistently across the site: the main slogan,
+ * a supporting message, and the service promise.
+ */
+export const BRAND = {
+  slogan: 'Movers You Can Trust.',
+  message: 'Every Move Matters. Every Item Deserves Care.',
+  promise: 'We Treat Your Items Like New, Every Time.',
 };
 
 export const ADDRESS_LINE = `${COMPANY.address.street}, ${COMPANY.address.city}, ${COMPANY.address.provinceCode} ${COMPANY.address.postal}`;

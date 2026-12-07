@@ -129,6 +129,7 @@ form .notice { margin-top: 1.25rem; }
 .contact-list li { display: flex; gap: 1rem; align-items: flex-start; }
 .contact-list small { display: block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
 .contact-list a, .contact-list span { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.contact-list a { display: block; }
 .contact-list a:hover { color: var(--red); }
 .map-frame { border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: var(--white); }
 .map-frame iframe { display: block; width: 100%; height: clamp(300px, 45vw, 460px); border: 0; }
