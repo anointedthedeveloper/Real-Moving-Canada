@@ -1,6 +1,7 @@
 import Kicker from '../common/Kicker.jsx';
 import Icon from '../common/Icon.jsx';
 import { photo } from '../../constants/photos.js';
+import { BRAND } from '../../constants/company.js';
 
 const image = photo('blanket-wrapping');
 
@@ -17,7 +18,7 @@ export default function WhyChoose() {
       <div className="why-panel">
         <div className="why-inner">
           <Kicker tone="light">Why choose us</Kicker>
-          <h2 id="why-title">A clear plan for the things that matter</h2>
+          <h2 id="why-title">{BRAND.message}</h2>
           <p className="lead">Tell us what is moving, where it is going, and what support you need. We organize the details into a straightforward booking experience.</p>
           <ul className="why-list">
             {POINTS.map((p) => (

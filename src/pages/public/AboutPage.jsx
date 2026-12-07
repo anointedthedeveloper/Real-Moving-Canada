@@ -5,7 +5,7 @@ import Icon from '../../components/common/Icon.jsx';
 import CtaBand from '../../components/layout/CtaBand.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { keywordsFor, businessJsonLd, breadcrumbJsonLd } from '../../constants/seo.js';
-import { COMPANY } from '../../constants/company.js';
+import { COMPANY, BRAND } from '../../constants/company.js';
 import { photo } from '../../constants/photos.js';
 
 const heroImage = photo('crew-at-truck');
@@ -32,7 +32,7 @@ export default function AboutPage() {
     <>
       <PageHero
         kicker="About Real Moving Canada" title={COMPANY.motto}
-        text="A practical approach to residential, commercial, packing, cleanout, storage, and specialty moving needs."
+        text="Service You Can Count On."
         image={heroImage} imageAlt="A three-person moving crew beside an open truck"
       />
       <section className="section" aria-labelledby="approach-title">
@@ -65,12 +65,12 @@ export default function AboutPage() {
           <div>
             <Kicker>Our story</Kicker>
             <h2 id="story-title">Who we are</h2>
-            <p className="lead">Real Moving Canada is a Saskatoon-based moving company helping households and businesses move within their city, between provinces and across the country.</p>
-            <p className="lead">We started with a simple idea: moving should be planned carefully and communicated clearly. That means an honest estimate up front, a crew that treats your home with respect, and updates from the first box to the last.</p>
+            <p className="lead">Real Moving Canada Inc. is a professional moving and logistics company based in Saskatoon, Saskatchewan. We provide reliable residential and commercial moving, packing and unpacking, furniture assembly, loading and unloading, container handling, specialty moving, junk removal and long-distance transportation services.</p>
+            <p className="lead">Driven by professionalism, reliability and customer satisfaction, we handle every move with care, efficiency and attention to detail.</p>
           </div>
           <div className="mission card card-pad">
-            <Kicker tone="plain">Our mission</Kicker>
-            <p>Our mission is to make every move across Canada simple, careful and clearly communicated — from the first estimate to the last box.</p>
+            <Kicker tone="plain">Our promise</Kicker>
+            <p>At Real Moving Canada, {BRAND.promise.toLowerCase()}</p>
           </div>
         </div>
       </section>
