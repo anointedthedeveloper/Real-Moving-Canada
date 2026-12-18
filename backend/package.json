@@ -21,8 +21,12 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "express": "^5.2.1",
+    "imapflow": "^2.15.0",
     "jsonwebtoken": "^9.0.3",
+    "mailparser": "^3.15.5",
     "mongoose": "^9.10.3",
+    "nodemailer": "^10.6.7",
+    "sanitize-html": "^2.19.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

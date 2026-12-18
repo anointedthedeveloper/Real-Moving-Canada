@@ -30,6 +30,16 @@ export const config = {
   resendApiKey: env.RESEND_API_KEY || '',
   emailFrom: env.EMAIL_FROM || 'Real Moving Canada <no-reply@realmovingcanada.ca>',
   staffEmail: env.STAFF_NOTIFY_EMAIL || '',
+  /** Staff mailbox (Hostinger by default) read over IMAP and answered over SMTP for the admin inbox. */
+  mail: {
+    user: env.MAIL_USER || 'info@realmovingcanada.ca',
+    password: env.MAIL_PASSWORD || '',
+    imapHost: env.MAIL_IMAP_HOST || 'imap.hostinger.com',
+    imapPort: Number(env.MAIL_IMAP_PORT) || 993,
+    smtpHost: env.MAIL_SMTP_HOST || 'smtp.hostinger.com',
+    smtpPort: Number(env.MAIL_SMTP_PORT) || 465,
+    fromName: env.MAIL_FROM_NAME || 'Real Moving Canada',
+  },
 };
 
 export class ConfigError extends Error {

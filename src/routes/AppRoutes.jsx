@@ -5,6 +5,7 @@ import AuthLayout from '../layouts/AuthLayout.jsx';
 import QuoteLayout from '../layouts/QuoteLayout.jsx';
 import DashboardLayout from '../layouts/DashboardLayout.jsx';
 import RequireAuth from './RequireAuth.jsx';
+import RequireRole from './RequireRole.jsx';
 import PageSkeleton from '../components/common/PageSkeleton.jsx';
 import HomePage from '../pages/public/HomePage.jsx';
 import NotFoundPage from '../pages/public/NotFoundPage.jsx';
@@ -34,6 +35,7 @@ const DocumentsPage = lazy(() => import('../pages/dashboard/DocumentsPage.jsx'))
 const MessagesPage = lazy(() => import('../pages/dashboard/MessagesPage.jsx'));
 const ProfilePage = lazy(() => import('../pages/dashboard/ProfilePage.jsx'));
 const SettingsPage = lazy(() => import('../pages/dashboard/SettingsPage.jsx'));
+const AdminMailPage = lazy(() => import('../pages/admin/AdminMailPage.jsx'));
 
 /**
  * Wraps a lazily loaded page so only the page area shows a skeleton of the
@@ -90,6 +92,14 @@ export default function AppRoutes() {
           <Route path="messages" element={portalPage(MessagesPage)} />
           <Route path="profile" element={portalPage(ProfilePage)} />
           <Route path="settings" element={portalPage(SettingsPage)} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+
+      <Route path="admin" element={<RequireRole />}>
+        <Route element={<DashboardLayout admin />}>
+          <Route index element={<Navigate to="mail" replace />} />
+          <Route path="mail" element={portalPage(AdminMailPage)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

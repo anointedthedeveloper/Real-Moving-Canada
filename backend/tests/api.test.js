@@ -212,3 +212,25 @@ describe('reviews', () => {
     assert.equal(res.body.summary.average, 5);
   });
 });
+
+describe('admin mail', () => {
+  test('only staff and admins can use the mailbox', async () => {
+    assert.equal((await request(app).get('/api/admin/mail/folders')).status, 401);
+    const a = agent();
+    await signup(a, { email: 'customer-mail@example.com' });
+    assert.equal((await a.get('/api/admin/mail/folders')).status, 403);
+    assert.equal((await a.post('/api/admin/mail/send').set(XHR).send({ to: ['x@example.com'], subject: 's', text: 't' })).status, 403);
+  });
+
+  test('staff get a clear message when the mailbox password is not set', async () => {
+    const a = agent();
+    await signup(a, { email: 'staff-mail@example.com' });
+    await models.User.updateOne({ email: 'staff-mail@example.com' }, { role: 'staff' });
+    const res = await a.get('/api/admin/mail/folders');
+    assert.equal(res.status, 503);
+    assert.match(res.body.error.message, /MAIL_PASSWORD/);
+    const bad = await a.post('/api/admin/mail/send').set(XHR).send({ to: ['not-an-email'], subject: 's', text: 't' });
+    assert.equal(bad.status, 400);
+    assert.equal((await a.get('/api/admin/mail/messages/abc')).status, 400);
+  });
+});

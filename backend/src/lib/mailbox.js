@@ -1,0 +1,210 @@
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
+import nodemailer from 'nodemailer';
+import sanitizeHtml from 'sanitize-html';
+import { config } from '../config.js';
+import { unavailable, notFound, badRequest } from './errors.js';
+
+/**
+ * The staff mailbox behind the admin inbox. A short-lived IMAP connection is opened
+ * per request (works on serverless hosts) and always closed afterwards.
+ */
+const assertConfigured = () => {
+  if (!config.mail.password) throw unavailable('The staff mailbox isn’t connected yet. Add MAIL_PASSWORD to the API settings.');
+};
+
+async function withImap(fn) {
+  assertConfigured();
+  const client = new ImapFlow({
+    host: config.mail.imapHost,
+    port: config.mail.imapPort,
+    secure: true,
+    auth: { user: config.mail.user, pass: config.mail.password },
+    logger: false,
+    socketTimeout: 20000,
+  });
+  client.on('error', () => {}); // surfaced through the awaited calls below
+  try {
+    await client.connect();
+  } catch (err) {
+    throw unavailable(err?.authenticationFailed ? 'The mailbox rejected the saved login. Check MAIL_USER and MAIL_PASSWORD.' : 'We couldn’t reach the mail server. Please try again.');
+  }
+  try {
+    return await fn(client);
+  } finally {
+    await client.logout().catch(() => client.close());
+  }
+}
+
+const addr = (list) => (list?.value || []).map((a) => ({ name: a.name || '', address: a.address || '' }));
+
+/** Mail HTML is untrusted: strip scripts/styles and remote content, keep basic formatting. */
+export function cleanHtml(html) {
+  return sanitizeHtml(html, {
+    allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'img'],
+    allowedAttributes: { a: ['href', 'name'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], '*': ['style'] },
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowedSchemesByTag: { img: ['data'] }, // no remote images: they track when mail is opened
+    allowedStyles: { '*': { color: [/^[#\w(),.\s%-]+$/], 'background-color': [/^[#\w(),.\s%-]+$/], 'text-align': [/^(left|right|center)$/], 'font-weight': [/^\w+$/], 'font-style': [/^\w+$/], 'text-decoration': [/^[\w\s-]+$/] } },
+    transformTags: { a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }) },
+  });
+}
+
+const FOLDER_LABELS = { inbox: 'Inbox', sent: 'Sent', drafts: 'Drafts', junk: 'Spam', trash: 'Trash', archive: 'Archive' };
+
+export async function listFolders() {
+  return withImap(async (c) => {
+    const boxes = await c.list({ statusQuery: { unseen: true } });
+    return boxes
+      .filter((b) => !b.flags.has('\\Noselect'))
+      .map((b) => {
+        const kind = b.path.toUpperCase() === 'INBOX' ? 'inbox' : (b.specialUse || '').replace('\\', '').toLowerCase();
+        return { path: b.path, name: FOLDER_LABELS[kind] || b.name, kind: kind || 'other', unseen: b.status?.unseen || 0 };
+      })
+      .sort((a, b) => Object.keys(FOLDER_LABELS).indexOf(a.kind) - Object.keys(FOLDER_LABELS).indexOf(b.kind) || a.name.localeCompare(b.name));
+  });
+}
+
+const summary = (m) => ({
+  uid: m.uid,
+  subject: m.envelope?.subject || '(no subject)',
+  from: m.envelope?.from?.[0] ? { name: m.envelope.from[0].name || '', address: m.envelope.from[0].address || '' } : { name: '', address: '' },
+  to: (m.envelope?.to || []).map((a) => ({ name: a.name || '', address: a.address || '' })),
+  date: (m.envelope?.date || m.internalDate)?.toISOString?.() || null,
+  seen: m.flags?.has('\\Seen') ?? true,
+  flagged: m.flags?.has('\\Flagged') ?? false,
+});
+
+export async function listMessages({ folder, page = 1, perPage = 25, query = '' }) {
+  return withImap(async (c) => {
+    const lock = await c.getMailboxLock(folder).catch(() => { throw notFound('That folder doesn’t exist.'); });
+    try {
+      let uids;
+      if (query) {
+        uids = (await c.search({ or: [{ subject: query }, { from: query }, { to: query }, { body: query }] }, { uid: true })) || [];
+        uids.sort((a, b) => b - a);
+      }
+      const total = query ? uids.length : c.mailbox.exists;
+      const start = (page - 1) * perPage;
+      const items = [];
+      const fields = { uid: true, envelope: true, flags: true, internalDate: true };
+      if (query) {
+        const slice = uids.slice(start, start + perPage);
+        if (slice.length) for await (const m of c.fetch(slice, fields, { uid: true })) items.push(summary(m));
+      } else if (total > start) {
+        const hi = total - start;
+        const lo = Math.max(1, hi - perPage + 1);
+        for await (const m of c.fetch(`${lo}:${hi}`, fields)) items.push(summary(m));
+      }
+      items.sort((a, b) => new Date(b.date) - new Date(a.date));
+      return { items, total, page, perPage };
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+export async function readMessage({ folder, uid, markSeen = true }) {
+  return withImap(async (c) => {
+    const lock = await c.getMailboxLock(folder).catch(() => { throw notFound('That folder doesn’t exist.'); });
+    try {
+      const msg = await c.fetchOne(uid, { source: true, flags: true, envelope: true }, { uid: true });
+      if (!msg?.source) throw notFound('That message no longer exists.');
+      const mail = await simpleParser(msg.source);
+      if (markSeen && !msg.flags.has('\\Seen')) await c.messageFlagsAdd(uid, ['\\Seen'], { uid: true });
+      return {
+        uid,
+        subject: mail.subject || '(no subject)',
+        from: addr(mail.from)[0] || { name: '', address: '' },
+        to: addr(mail.to),
+        cc: addr(mail.cc),
+        replyTo: addr(mail.replyTo)[0] || null,
+        date: mail.date?.toISOString() || null,
+        messageId: mail.messageId || null,
+        references: [].concat(mail.references || []),
+        seen: true,
+        flagged: msg.flags.has('\\Flagged'),
+        html: mail.html ? cleanHtml(mail.html) : '',
+        text: mail.text || '',
+        attachments: (mail.attachments || []).map((a, index) => ({ index, filename: a.filename || `attachment-${index + 1}`, contentType: a.contentType, size: a.size })),
+        _mail: mail,
+      };
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+export async function readAttachment({ folder, uid, index }) {
+  const m = await readMessage({ folder, uid, markSeen: false });
+  const a = m._mail.attachments?.[index];
+  if (!a) throw notFound('That attachment no longer exists.');
+  return { filename: a.filename || 'attachment', contentType: a.contentType || 'application/octet-stream', content: a.content };
+}
+
+export async function setFlags({ folder, uid, seen, flagged }) {
+  return withImap(async (c) => {
+    const lock = await c.getMailboxLock(folder);
+    try {
+      const apply = async (flag, on) => (on ? c.messageFlagsAdd(uid, [flag], { uid: true }) : c.messageFlagsRemove(uid, [flag], { uid: true }));
+      if (typeof seen === 'boolean') await apply('\\Seen', seen);
+      if (typeof flagged === 'boolean') await apply('\\Flagged', flagged);
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+/** Moves a message to Trash; deleting from Trash itself removes it for good. */
+export async function deleteMessage({ folder, uid }) {
+  return withImap(async (c) => {
+    const boxes = await c.list();
+    const trash = boxes.find((b) => b.specialUse === '\\Trash') || boxes.find((b) => /^trash$/i.test(b.name));
+    const lock = await c.getMailboxLock(folder);
+    try {
+      if (!trash || trash.path === folder) await c.messageDelete(uid, { uid: true });
+      else await c.messageMove(uid, trash.path, { uid: true });
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+const smtp = () => nodemailer.createTransport({
+  host: config.mail.smtpHost,
+  port: config.mail.smtpPort,
+  secure: config.mail.smtpPort === 465,
+  auth: { user: config.mail.user, pass: config.mail.password },
+});
+
+const clean = (list) => (list || []).map((s) => String(s).trim()).filter(Boolean);
+
+export async function sendMail({ to, cc, subject, text, inReplyTo, references }) {
+  assertConfigured();
+  const recipients = clean(to);
+  if (!recipients.length) throw badRequest('Add at least one recipient.', { to: 'Add at least one recipient.' });
+  const message = {
+    from: { name: config.mail.fromName, address: config.mail.user },
+    to: recipients,
+    cc: clean(cc),
+    subject,
+    text,
+    ...(inReplyTo ? { inReplyTo, references: [...clean(references), inReplyTo].join(' ') } : {}),
+  };
+  let info;
+  try {
+    info = await smtp().sendMail(message);
+  } catch (err) {
+    throw unavailable(err?.responseCode === 535 ? 'The mailbox rejected the saved login. Check MAIL_USER and MAIL_PASSWORD.' : 'The email couldn’t be sent. Please try again.');
+  }
+  // Keep a copy in Sent, like a normal mail client. Failing to file it must not fail the send.
+  try {
+    const raw = await nodemailer.createTransport({ streamTransport: true, buffer: true }).sendMail({ ...message, messageId: info.messageId });
+    await withImap(async (c) => {
+      const boxes = await c.list();
+      const sent = boxes.find((b) => b.specialUse === '\\Sent') || boxes.find((b) => /^sent/i.test(b.name));
+      if (sent) await c.append(sent.path, raw.message, ['\\Seen']);
+    });
+  } catch { /* ignore */ }
+  return { id: info.messageId };
+}

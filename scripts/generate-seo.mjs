@@ -37,6 +37,7 @@ ${pages.map((p) => `  <url><loc>${SITE_URL}${p.path}</loc><lastmod>${today}</las
 const robots = `User-agent: *
 Allow: /
 Disallow: /dashboard
+Disallow: /admin
 Disallow: /login
 Disallow: /signup
 Disallow: /forgot-password

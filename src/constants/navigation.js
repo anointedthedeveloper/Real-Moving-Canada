@@ -30,6 +30,15 @@ export const DASHBOARD_NAV = [
   { to: '/dashboard/settings', label: 'Settings', icon: 'settings' },
 ];
 
+/** Staff area (admin dashboard). More admin tools will be added here. */
+export const ADMIN_NAV = [
+  { to: '/admin/mail', label: 'Mail', icon: 'mail' },
+];
+export const ADMIN_TABS = [
+  { to: '/admin/mail', label: 'Mail', icon: 'mail' },
+  { to: '/dashboard', label: 'Account', icon: 'user' },
+];
+
 /** Bottom tab bar on phones (design: Customer App Mobile). */
 export const DASHBOARD_TABS = [
   { to: '/dashboard', label: 'Overview', icon: 'grid', end: true },

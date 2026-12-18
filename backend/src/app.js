@@ -6,6 +6,7 @@ import { apiNotFound, errorHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
 import portalRoutes from './routes/portal.js';
+import adminMailRoutes from './routes/adminMail.js';
 
 /**
  * The Real Moving Canada API. Every route lives under /api and answers JSON in the
@@ -30,6 +31,7 @@ export function createApp() {
   api.use('/auth', authRoutes);
   api.use('/public', publicRoutes);
   api.use('/portal', portalRoutes);
+  api.use('/admin/mail', adminMailRoutes);
   api.use(apiNotFound);
 
   app.use('/api', api);
