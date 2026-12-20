@@ -35,6 +35,10 @@ const DocumentsPage = lazy(() => import('../pages/dashboard/DocumentsPage.jsx'))
 const MessagesPage = lazy(() => import('../pages/dashboard/MessagesPage.jsx'));
 const ProfilePage = lazy(() => import('../pages/dashboard/ProfilePage.jsx'));
 const SettingsPage = lazy(() => import('../pages/dashboard/SettingsPage.jsx'));
+const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage.jsx'));
+const AdminRequestsPage = lazy(() => import('../pages/admin/AdminRequestsPage.jsx'));
+const AdminReviewsPage = lazy(() => import('../pages/admin/AdminReviewsPage.jsx'));
+const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage.jsx'));
 const AdminMailPage = lazy(() => import('../pages/admin/AdminMailPage.jsx'));
 
 /**
@@ -98,7 +102,12 @@ export default function AppRoutes() {
 
       <Route path="admin" element={<RequireRole />}>
         <Route element={<DashboardLayout admin />}>
-          <Route index element={<Navigate to="mail" replace />} />
+          <Route index element={portalPage(AdminOverviewPage)} />
+          <Route path="requests" element={portalPage(AdminRequestsPage)} />
+          <Route path="reviews" element={portalPage(AdminReviewsPage)} />
+          <Route path="users" element={<RequireRole roles={['admin']} />}>
+            <Route index element={portalPage(AdminUsersPage)} />
+          </Route>
           <Route path="mail" element={portalPage(AdminMailPage)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

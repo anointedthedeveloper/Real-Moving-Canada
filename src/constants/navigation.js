@@ -32,11 +32,17 @@ export const DASHBOARD_NAV = [
 
 /** Staff area (admin dashboard). More admin tools will be added here. */
 export const ADMIN_NAV = [
+  { to: '/admin', label: 'Overview', icon: 'grid', end: true },
+  { to: '/admin/requests', label: 'Requests', icon: 'file' },
   { to: '/admin/mail', label: 'Mail', icon: 'mail' },
+  { to: '/admin/reviews', label: 'Reviews', icon: 'star' },
+  { to: '/admin/users', label: 'Users', icon: 'users', adminOnly: true },
 ];
 export const ADMIN_TABS = [
+  { to: '/admin', label: 'Overview', icon: 'grid', end: true },
+  { to: '/admin/requests', label: 'Requests', icon: 'file' },
   { to: '/admin/mail', label: 'Mail', icon: 'mail' },
-  { to: '/dashboard', label: 'Account', icon: 'user' },
+  { to: '/admin/users', label: 'More', icon: 'users', match: ['/admin/users', '/admin/reviews'] },
 ];
 
 /** Bottom tab bar on phones (design: Customer App Mobile). */

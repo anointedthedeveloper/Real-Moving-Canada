@@ -234,3 +234,46 @@ describe('admin mail', () => {
     assert.equal((await a.get('/api/admin/mail/messages/abc')).status, 400);
   });
 });
+
+describe('admin dashboard', () => {
+  // Users are created directly (sign-up is rate limited) and then log in like anyone else.
+  const loginAs = async (email, role = 'customer') => {
+    const { default: bcrypt } = await import('bcryptjs');
+    await models.User.create({ firstName: 'Test', lastName: 'User', email, role, passwordHash: await bcrypt.hash('correct horse', 4) });
+    const a = agent();
+    const res = await a.post('/api/auth/login').set(XHR).send({ email, password: 'correct horse' });
+    assert.equal(res.status, 200);
+    return a;
+  };
+
+  test('staff see requests and can update status; customers cannot', async () => {
+    const customer = await loginAs('cust-dash@example.com');
+    assert.equal((await customer.get('/api/admin/overview')).status, 403);
+
+    const pub = await request(app).post('/api/public/quotes').set(XHR).send(quoteBody({ email: 'lead@example.com' }));
+    assert.equal(pub.status, 201);
+    const staff = await loginAs('staff-dash@example.com', 'staff');
+    const ov = await staff.get('/api/admin/overview');
+    assert.equal(ov.status, 200);
+    assert.ok(ov.body.stats.newRequests >= 1);
+    const list = await staff.get('/api/admin/requests?q=lead@example.com');
+    assert.equal(list.body.total, 1);
+    const ref = list.body.items[0].reference;
+    const upd = await staff.patch(`/api/admin/requests/${ref}`).set(XHR).send({ status: 'reviewing' });
+    assert.equal(upd.body.request.status, 'reviewing');
+    assert.equal((await staff.patch(`/api/admin/requests/${ref}`).set(XHR).send({ status: 'bogus' })).status, 400);
+  });
+
+  test('only admins manage users, and not their own role', async () => {
+    const staff = await loginAs('staff2-dash@example.com', 'staff');
+    assert.equal((await staff.get('/api/admin/users')).status, 403);
+    const admin = await loginAs('admin-dash@example.com', 'admin');
+    const users = await admin.get('/api/admin/users?q=cust-dash');
+    assert.equal(users.body.total, 1);
+    assert.ok(!('passwordHash' in users.body.items[0]));
+    const id = users.body.items[0].id;
+    assert.equal((await admin.patch(`/api/admin/users/${id}`).set(XHR).send({ role: 'staff' })).body.user.role, 'staff');
+    const me = (await admin.get('/api/admin/users?q=admin-dash')).body.items[0].id;
+    assert.equal((await admin.patch(`/api/admin/users/${me}`).set(XHR).send({ role: 'customer' })).status, 400);
+  });
+});

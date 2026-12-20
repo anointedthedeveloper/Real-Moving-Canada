@@ -21,6 +21,10 @@ const PAGE_META = {
   '/dashboard/messages': ['Messages', 'Keep move conversations and updates together'],
   '/dashboard/profile': ['Profile', 'Manage personal and contact information'],
   '/dashboard/settings': ['Settings', 'Control preferences, security, and account access'],
+  '/admin': ['Admin overview', 'What needs attention today'],
+  '/admin/requests': ['Quote requests', 'Requests from the website quote form'],
+  '/admin/reviews': ['Reviews', 'Approve or reject customer reviews'],
+  '/admin/users': ['Users', 'Manage accounts and team access'],
   '/admin/mail': ['Mail', 'Read and answer messages sent to the company mailbox'],
 };
 
@@ -32,9 +36,9 @@ export default function DashboardLayout({ admin = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const home = admin ? '/admin/mail' : '/dashboard';
+  const home = admin ? '/admin' : '/dashboard';
   const isStaff = user && ['admin', 'staff'].includes(user.role);
-  const navItems = admin ? ADMIN_NAV : DASHBOARD_NAV;
+  const navItems = admin ? ADMIN_NAV.filter((i) => !i.adminOnly || user?.role === 'admin') : DASHBOARD_NAV;
   const tabs = admin ? ADMIN_TABS : DASHBOARD_TABS;
   const [title, subtitle] = PAGE_META[pathname.replace(/\/+$/, '')] || ['Page not found', ''];
 
@@ -70,7 +74,7 @@ export default function DashboardLayout({ admin = false }) {
           : <Link to="/login" className="side-link"><Icon name="lock" />Sign in</Link>}
         {isStaff && (admin
           ? <Link to="/dashboard" className="side-link"><Icon name="user" />Customer account</Link>
-          : <Link to="/admin/mail" className="side-link"><Icon name="mail" />Admin dashboard</Link>)}
+          : <Link to="/admin" className="side-link"><Icon name="grid" />Admin dashboard</Link>)}
         <Link to="/" className="side-link"><Icon name="home" />Back to website</Link>
       </div>
     </>

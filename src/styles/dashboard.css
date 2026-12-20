@@ -261,3 +261,7 @@ a.stat-card:hover { border-color: var(--ink); box-shadow: var(--shadow-2); }
 .mail-field { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); }
 .mail-body-input { min-height: 280px; resize: vertical; font-family: inherit; }
 .mail .composer { flex-wrap: wrap; }
+.request-detail { border-top: 1px solid var(--line); padding: 1rem 1.25rem; display: grid; gap: .35rem; font-size: .9rem; }
+.request-detail h4 { margin: 0 0 .4rem; }
+.request-detail p { margin: 0; }
+.review-actions { display: inline-flex; gap: .5rem; }
