@@ -5,9 +5,9 @@ import { unavailable, notFound, badRequest } from './errors.js';
  * The mail libraries are loaded on first use, so the rest of the API (sign-in, quotes…)
  * keeps working even on a host whose Node version can't run one of them.
  */
-const lib = async (name) => {
+const lib = async (name, load) => {
   try {
-    const m = await import(name);
+    const m = await load(); // literal import() calls below, so the host bundles each package
     return m.default && !m.ImapFlow && !m.simpleParser ? m.default : m;
   } catch (err) {
     // Only admins and staff ever see this, so the real cause is included to make it fixable.
@@ -25,7 +25,7 @@ const assertConfigured = () => {
 
 async function withImap(fn) {
   assertConfigured();
-  const { ImapFlow } = await lib('imapflow');
+  const { ImapFlow } = await lib('imapflow', () => import('imapflow'));
   const client = new ImapFlow({
     host: config.mail.imapHost,
     port: config.mail.imapPort,
@@ -51,7 +51,7 @@ const addr = (list) => (list?.value || []).map((a) => ({ name: a.name || '', add
 
 /** Mail HTML is untrusted: strip scripts/styles and remote content, keep basic formatting. */
 export async function cleanHtml(html) {
-  const sanitizeHtml = await lib('sanitize-html');
+  const sanitizeHtml = await lib('sanitize-html', () => import('sanitize-html'));
   return sanitizeHtml(html, {
     allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'img'],
     allowedAttributes: { a: ['href', 'name'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], '*': ['style'] },
@@ -122,7 +122,7 @@ export async function readMessage({ folder, uid, markSeen = true }) {
     try {
       const msg = await c.fetchOne(uid, { source: true, flags: true, envelope: true }, { uid: true });
       if (!msg?.source) throw notFound('That message no longer exists.');
-      const { simpleParser } = await lib('mailparser');
+      const { simpleParser } = await lib('mailparser', () => import('mailparser'));
       const mail = await simpleParser(msg.source);
       if (markSeen && !msg.flags.has('\\Seen')) await c.messageFlagsAdd(uid, ['\\Seen'], { uid: true });
       return {
@@ -183,7 +183,7 @@ export async function deleteMessage({ folder, uid }) {
   });
 }
 
-const smtp = async () => (await lib('nodemailer')).createTransport({
+const smtp = async () => (await lib('nodemailer', () => import('nodemailer'))).createTransport({
   host: config.mail.smtpHost,
   port: config.mail.smtpPort,
   secure: config.mail.smtpPort === 465,
@@ -204,7 +204,7 @@ export async function sendMail({ to, cc, subject, text, inReplyTo, references })
     text,
     ...(inReplyTo ? { inReplyTo, references: [...clean(references), inReplyTo].join(' ') } : {}),
   };
-  const nodemailer = await lib('nodemailer');
+  const nodemailer = await lib('nodemailer', () => import('nodemailer'));
   let info;
   try {
     info = await (await smtp()).sendMail(message);
