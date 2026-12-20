@@ -275,3 +275,5 @@ a.stat-card:hover { border-color: var(--ink); box-shadow: var(--shadow-2); }
   .mail .mail-compose-fields, .mail .mail-content { overflow-y: auto; min-height: 0; }
   .mail .composer { flex-shrink: 0; }
 }
+.mail-images-note { margin-bottom: .9rem; }
+.mail-frame { background: var(--white); }

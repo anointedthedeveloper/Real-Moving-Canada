@@ -23,19 +23,41 @@ const shortDate = (iso) => {
 const fileSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const quoted = (m) => `\n\nOn ${fmtDate(m.date, { hour: 'numeric', minute: '2-digit' })}, ${who(m.from)} wrote:\n${(m.text || '').split('\n').map((l) => `> ${l}`).join('\n')}`;
 
-/** Message body: sanitized HTML in a locked-down iframe, or plain text. */
+/**
+ * Message body: the cleaned email in a sandboxed frame. A Content-Security-Policy inside the
+ * frame blocks every remote load (tracking pixels, fonts, CSS images) until "Show images".
+ */
 function Body({ message }) {
-  const doc = useMemo(() => (message.html
-    ? `<base target="_blank"><style>body{font:15px/1.55 Arial,sans-serif;color:#2B2B2B;margin:0;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{border-left:3px solid #ddd;margin:0;padding-left:12px;color:#666}</style>${message.html}`
-    : ''), [message.html]);
+  const [showImages, setShowImages] = useState(false);
   const [height, setHeight] = useState(240);
+  useEffect(() => { setShowImages(false); }, [message.uid]);
+  const doc = useMemo(() => {
+    if (!message.html) return '';
+    const csp = `default-src 'none'; style-src 'unsafe-inline'; font-src data:${showImages ? ' https: http:' : ''}; img-src data:${showImages ? ' https: http:' : ''}`;
+    return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;padding:0}body{font:15px/1.55 Arial,Helvetica,sans-serif;color:#2B2B2B;background:#fff;word-wrap:break-word;overflow-x:auto}img{max-width:100%;height:auto}table{max-width:100%}</style>${message.html}`;
+  }, [message.html, showImages]);
+
   if (!message.html) return <pre className="mail-text">{message.text || '(This message has no content.)'}</pre>;
+  const fit = (e) => {
+    const d = e.target.contentDocument;
+    if (!d) return;
+    const measure = () => { const h = Math.max(d.documentElement.scrollHeight, d.body?.scrollHeight || 0); if (h) setHeight(Math.min(Math.max(h + 4, 120), 4000)); };
+    measure();
+    // Images arrive after the first paint, so keep the frame as tall as the content.
+    if (typeof ResizeObserver !== 'undefined' && d.body) new ResizeObserver(measure).observe(d.body);
+  };
   return (
-    <iframe
-      title="Message content" className="mail-frame" srcDoc={doc} style={{ height }}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      onLoad={(e) => { const h = e.target.contentDocument?.documentElement?.scrollHeight; if (h) setHeight(Math.min(Math.max(h + 8, 120), 2000)); }}
-    />
+    <>
+      {message.hasRemoteImages && !showImages && (
+        <Notice tone="info" className="mail-images-note" action={<Button size="sm" variant="outline" onClick={() => setShowImages(true)}>Show images</Button>}>
+          Images are hidden to protect your privacy. Only show them for senders you trust.
+        </Notice>
+      )}
+      <iframe
+        key={`${message.uid}-${showImages}`} title="Message content" className="mail-frame" srcDoc={doc} style={{ height }}
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" onLoad={fit}
+      />
+    </>
   );
 }
 

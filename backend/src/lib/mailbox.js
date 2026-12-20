@@ -49,17 +49,44 @@ async function withImap(fn) {
 
 const addr = (list) => (list?.value || []).map((a) => ({ name: a.name || '', address: a.address || '' }));
 
-/** Mail HTML is untrusted: strip scripts/styles and remote content, keep basic formatting. */
+/**
+ * Mail HTML is untrusted but must keep its own layout, so tags, tables and CSS are kept and
+ * everything that can run code or navigate is removed. The page shows it in a sandboxed frame
+ * whose Content-Security-Policy blocks every remote load (images, fonts, CSS url()) until the
+ * admin chooses "Show images".
+ */
+const TAGS = ['a', 'abbr', 'address', 'article', 'aside', 'b', 'big', 'blockquote', 'br', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'font', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'i', 'img', 'ins', 'li', 'main', 'mark', 'nav', 'ol', 'p', 'pre', 's', 'section', 'small', 'span', 'strike', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'tt', 'u', 'ul'];
+const ATTRS = ['style', 'class', 'id', 'align', 'valign', 'bgcolor', 'background', 'width', 'height', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan', 'dir', 'lang', 'title', 'color', 'face', 'size', 'nowrap', 'role'];
+
 export async function cleanHtml(html) {
   const sanitizeHtml = await lib('sanitize-html', () => import('sanitize-html'));
   return sanitizeHtml(html, {
-    allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'img'],
-    allowedAttributes: { a: ['href', 'name'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], '*': ['style'] },
+    allowedTags: TAGS,
+    allowVulnerableTags: true, // <style> is needed for email layouts; the frame's CSP blocks any remote loading
+    allowedAttributes: { '*': ATTRS, a: ['href', 'name', 'target', 'rel'], img: ['src', 'alt', 'width', 'height', 'style', 'class', 'border', 'align'] },
     allowedSchemes: ['http', 'https', 'mailto', 'tel'],
-    allowedSchemesByTag: { img: ['data'] }, // no remote images: they track when mail is opened
-    allowedStyles: { '*': { color: [/^[#\w(),.\s%-]+$/], 'background-color': [/^[#\w(),.\s%-]+$/], 'text-align': [/^(left|right|center)$/], 'font-weight': [/^\w+$/], 'font-style': [/^\w+$/], 'text-decoration': [/^[\w\s-]+$/] } },
+    allowedSchemesByTag: { img: ['http', 'https', 'data'] },
     transformTags: { a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }) },
   });
+}
+
+/** Does the (cleaned) message pull in anything from the internet when displayed? */
+const hasRemote = (html) => /<img[^>]+src=["']?https?:|url\(\s*["']?https?:|background=["']?https?:|@import/i.test(html);
+
+/** Inline pictures (cid:) become data: URIs so they show without any remote request. */
+function inlineCidImages(html, attachments) {
+  let budget = 3 * 1024 * 1024;
+  const used = new Set();
+  let out = html;
+  for (const [i, a] of (attachments || []).entries()) {
+    if (!a.cid || !/^image\//i.test(a.contentType || '') || !a.content || a.content.length > 1024 * 1024 || a.content.length > budget) continue;
+    const re = new RegExp(`cid:${a.cid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi');
+    if (!re.test(out)) continue;
+    budget -= a.content.length;
+    out = out.replace(re, `data:${a.contentType};base64,${a.content.toString('base64')}`);
+    used.add(i);
+  }
+  return { html: out, used };
 }
 
 const FOLDER_LABELS = { inbox: 'Inbox', sent: 'Sent', drafts: 'Drafts', junk: 'Spam', trash: 'Trash', archive: 'Archive' };
@@ -124,6 +151,8 @@ export async function readMessage({ folder, uid, markSeen = true }) {
       if (!msg?.source) throw notFound('That message no longer exists.');
       const { simpleParser } = await lib('mailparser', () => import('mailparser'));
       const mail = await simpleParser(msg.source);
+      const inline = mail.html ? inlineCidImages(mail.html, mail.attachments) : { html: '', used: new Set() };
+      const cleaned = inline.html ? await cleanHtml(inline.html) : '';
       if (markSeen && !msg.flags.has('\\Seen')) await c.messageFlagsAdd(uid, ['\\Seen'], { uid: true });
       return {
         uid,
@@ -137,9 +166,10 @@ export async function readMessage({ folder, uid, markSeen = true }) {
         references: [].concat(mail.references || []),
         seen: true,
         flagged: msg.flags.has('\\Flagged'),
-        html: mail.html ? await cleanHtml(mail.html) : '',
+        html: cleaned,
+        hasRemoteImages: hasRemote(cleaned),
         text: mail.text || '',
-        attachments: (mail.attachments || []).map((a, index) => ({ index, filename: a.filename || `attachment-${index + 1}`, contentType: a.contentType, size: a.size })),
+        attachments: (mail.attachments || []).map((a, index) => ({ index, filename: a.filename || `attachment-${index + 1}`, contentType: a.contentType, size: a.size })).filter((a) => !inline.used.has(a.index)),
         _mail: mail,
       };
     } finally {
