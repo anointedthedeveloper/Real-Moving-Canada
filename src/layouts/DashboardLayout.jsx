@@ -37,7 +37,6 @@ export default function DashboardLayout({ admin = false }) {
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const home = admin ? '/admin' : '/dashboard';
-  const isStaff = user && ['admin', 'staff'].includes(user.role);
   const navItems = admin ? ADMIN_NAV.filter((i) => !i.adminOnly || user?.role === 'admin') : DASHBOARD_NAV;
   const tabs = admin ? ADMIN_TABS : DASHBOARD_TABS;
   const [title, subtitle] = PAGE_META[pathname.replace(/\/+$/, '')] || ['Page not found', ''];
@@ -72,9 +71,6 @@ export default function DashboardLayout({ admin = false }) {
         {user
           ? <button type="button" className="side-link" onClick={signOut}><Icon name="logout" />Log out</button>
           : <Link to="/login" className="side-link"><Icon name="lock" />Sign in</Link>}
-        {isStaff && (admin
-          ? <Link to="/dashboard" className="side-link"><Icon name="user" />Customer account</Link>
-          : <Link to="/admin" className="side-link"><Icon name="grid" />Admin dashboard</Link>)}
         <Link to="/" className="side-link"><Icon name="home" />Back to website</Link>
       </div>
     </>
@@ -106,7 +102,7 @@ export default function DashboardLayout({ admin = false }) {
           </div>
           <div className="portal-header-actions">
             <Link to="/contact" className="icon-btn" aria-label="Help and support"><Icon name="help" /></Link>
-            <Link to="/dashboard/messages" className="icon-btn" aria-label="Notifications and messages"><Icon name="bell" /></Link>
+            <Link to={admin ? '/admin/requests' : '/dashboard/messages'} className="icon-btn" aria-label={admin ? 'New requests' : 'Notifications and messages'}><Icon name="bell" /></Link>
           </div>
         </header>
         <main id="main" className="portal-content">

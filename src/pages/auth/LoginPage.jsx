@@ -21,8 +21,10 @@ export default function LoginPage() {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    await login(values);
-    navigate(location.state?.from?.pathname || '/dashboard', { replace: true });
+    const signedIn = await login(values);
+    const home = ['admin', 'staff'].includes(signedIn?.role) ? '/admin' : '/dashboard';
+    const back = location.state?.from?.pathname;
+    navigate(back && (back.startsWith('/admin') === (home === '/admin')) ? back : home, { replace: true });
   });
 
   return (

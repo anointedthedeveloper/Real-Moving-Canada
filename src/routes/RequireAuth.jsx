@@ -14,5 +14,7 @@ export default function RequireAuth() {
   if (!REQUIRE_AUTH) return <Outlet />;
   if (checking) return <div className="page-loading"><Spinner size={28} label="Checking your session…" /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  // Staff and admins work in the admin dashboard, not the customer portal.
+  if (['admin', 'staff'].includes(user.role)) return <Navigate to="/admin" replace />;
   return <Outlet />;
 }

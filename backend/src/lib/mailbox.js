@@ -9,8 +9,9 @@ const lib = async (name) => {
   try {
     const m = await import(name);
     return m.default && !m.ImapFlow && !m.simpleParser ? m.default : m;
-  } catch {
-    throw unavailable('The mail service can’t start on this server. Check the server’s Node version (22.12 or newer).');
+  } catch (err) {
+    // Only admins and staff ever see this, so the real cause is included to make it fixable.
+    throw unavailable(`The mail service can’t start on this server (${name}: ${String(err?.message || err).split('\n')[0].slice(0, 160)}; Node ${process.version}).`);
   }
 };
 

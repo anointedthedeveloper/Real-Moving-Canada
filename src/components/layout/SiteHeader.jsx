@@ -13,6 +13,7 @@ const navClass = ({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`;
 
 export default function SiteHeader() {
   const { user } = useAuth();
+  const accountHome = ['admin', 'staff'].includes(user?.role) ? '/admin' : '/dashboard';
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -92,7 +93,7 @@ export default function SiteHeader() {
               </li>
             ))}
             <li className="nav-item nav-item-account" style={{ '--i': PRIMARY_NAV.length }}>{user
-              ? <NavLink to="/dashboard" className={navClass}>My account</NavLink>
+              ? <NavLink to={accountHome} className={navClass}>{accountHome === '/admin' ? 'Admin' : 'My account'}</NavLink>
               : <NavLink to="/login" className={navClass}>Login</NavLink>}</li>
           </ul>
           <div className="nav-mobile-extra">
@@ -109,7 +110,7 @@ export default function SiteHeader() {
               <a href={`tel:${COMPANY.phone2Tel}`}>{COMPANY.phone2}</a>
             </span>
           </div>
-          <Link to={user ? '/dashboard' : '/login'} className="icon-btn header-account" aria-label={user ? 'My account' : 'Login'} title={user ? 'My account' : 'Login'}>
+          <Link to={user ? accountHome : '/login'} className="icon-btn header-account" aria-label={user ? 'My account' : 'Login'} title={user ? 'My account' : 'Login'}>
             <Icon name="user" />
           </Link>
           <Button to="/quote" className="header-cta" icon="mail">Get a Free Quote</Button>

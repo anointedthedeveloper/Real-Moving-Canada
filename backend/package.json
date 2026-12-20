@@ -6,7 +6,7 @@
   "description": "Real Moving Canada API — Express + MongoDB Atlas. Serves https://api.realmovingcanada.ca/api for the website.",
   "main": "src/server.js",
   "engines": {
-    "node": ">=20.12"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node src/server.js",
