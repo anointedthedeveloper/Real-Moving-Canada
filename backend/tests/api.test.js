@@ -277,3 +277,19 @@ describe('admin dashboard', () => {
     assert.equal((await admin.patch(`/api/admin/users/${me}`).set(XHR).send({ role: 'customer' })).status, 400);
   });
 });
+
+describe('website notifications', () => {
+  test('contact messages are validated and need a working mail path', async () => {
+    const bad = await request(app).post('/api/public/contact').set(XHR).send({ firstName: 'A', lastName: 'B', email: 'nope', message: 'hi' });
+    assert.equal(bad.status, 400);
+    // No mailbox or Resend key in tests: the message can't be delivered, so the visitor is told instead of a false success.
+    const res = await request(app).post('/api/public/contact').set(XHR).send({ firstName: 'Ada', lastName: 'Mover', email: 'ada@example.com', message: 'Do you move pianos?' });
+    assert.equal(res.status, 503);
+    assert.equal((await request(app).post('/api/public/contact').set(XHR).send({ firstName: 'x', lastName: 'y', email: 'x@y.co', message: 'spam spam', _gotcha: 'bot' })).status, 201);
+  });
+
+  test('a quote is saved even when the notification email cannot be sent', async () => {
+    const res = await request(app).post('/api/public/quotes').set(XHR).send(quoteBody({ email: 'notify@example.com' }));
+    assert.equal(res.status, 201);
+  });
+});

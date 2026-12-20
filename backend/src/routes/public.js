@@ -4,8 +4,8 @@ import { config } from '../config.js';
 import { QuoteRequest, Review, Activity } from '../models/index.js';
 import { reference } from '../lib/ids.js';
 import { unavailable } from '../lib/errors.js';
-import { sendEmail } from '../lib/email.js';
-import { quoteRequestSchema, reviewSchema } from '../lib/validation.js';
+import { notifyStaff } from '../lib/notify.js';
+import { quoteRequestSchema, reviewSchema, contactSchema } from '../lib/validation.js';
 import { rateLimit } from '../middleware/security.js';
 
 const router = Router();
@@ -52,15 +52,30 @@ router.post('/quotes', rateLimit({ windowMs: 60 * 60 * 1000, max: 15 }), async (
     notes: data.notes,
   });
   if (req.user) await Activity.create({ userId: req.user._id, type: 'quote', title: 'Quote request submitted', reference: request.reference });
-  if (config.staffEmail) {
-    const route = `${data.origin.city}, ${data.origin.province} → ${data.destination.city}, ${data.destination.province}`;
-    await sendEmail({
-      to: config.staffEmail,
-      replyTo: data.email,
-      subject: `New quote request ${request.reference} — ${data.firstName} ${data.lastName}`,
-      text: `${data.firstName} ${data.lastName} (${data.email}, ${data.phone})\n${route}\nMove date: ${data.moveDate}\nServices: ${data.services.join(', ') || '—'}\nNotes: ${data.notes || '—'}`,
-    });
-  }
+  const place = (p) => [p.address, p.city, p.province, p.postalCode].filter(Boolean).join(', ');
+  await notifyStaff({
+    replyTo: data.email,
+    subject: `New quote request ${request.reference} — ${data.firstName} ${data.lastName}`,
+    text: [
+      `New quote request ${request.reference}`,
+      '',
+      `Name: ${data.firstName} ${data.lastName}`,
+      `Email: ${data.email}`,
+      `Phone: ${data.phone}`,
+      `Prefers contact by: ${data.contactMethod || '—'}`,
+      '',
+      `Moving from: ${place(data.origin)} (${data.origin.propertyType || '—'}, ${data.origin.rooms || '—'})`,
+      `Moving to: ${place(data.destination)} (${data.destination.propertyType || '—'}, ${data.destination.rooms || '—'})`,
+      `Move date: ${data.moveDate}`,
+      `Move type: ${data.moveType || '—'}`,
+      `Services: ${data.services.join(', ') || '—'}`,
+      `Heavy / oversized items: ${data.heavyItems || '—'}`,
+      `Storage details: ${data.storageDetails || '—'}`,
+      `Notes: ${data.notes || '—'}`,
+      '',
+      `Review and update it in the admin dashboard: ${config.frontendUrl}/admin/requests`,
+    ].join('\n'),
+  });
   res.status(201).json({ reference: request.reference });
 });
 
@@ -87,6 +102,24 @@ router.post('/reviews', rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (
   if (data._gotcha) return res.status(201).json({ ok: true });
   await connectDb();
   await Review.create({ name: data.name, email: data.email, rating: data.rating, title: data.title, body: data.body });
+  await notifyStaff({
+    replyTo: data.email,
+    subject: `New review to approve — ${data.rating}/5 from ${data.name}`,
+    text: `${data.name} (${data.email}) left a ${data.rating}/5 review:\n\n${data.title ? `${data.title}\n` : ''}${data.body}\n\nPublish or reject it: ${config.frontendUrl}/admin/reviews`,
+  });
+  res.status(201).json({ ok: true });
+});
+
+/** Messages from the contact page, emailed to the team's inbox. */
+router.post('/contact', rateLimit({ windowMs: 60 * 60 * 1000, max: 10 }), async (req, res) => {
+  const data = contactSchema.parse(req.body);
+  if (data._gotcha) return res.status(201).json({ ok: true });
+  const sent = await notifyStaff({
+    replyTo: data.email,
+    subject: `New contact message — ${data.firstName} ${data.lastName}${data.topic ? ` (${data.topic})` : ''}`,
+    text: `From: ${data.firstName} ${data.lastName}\nEmail: ${data.email}\nPhone: ${data.phone || '—'}\nTopic: ${data.topic || '—'}\n\n${data.message}`,
+  });
+  if (!sent) throw unavailable('We couldn’t send your message right now. Please call us or try again in a few minutes.');
   res.status(201).json({ ok: true });
 });
 

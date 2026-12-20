@@ -51,6 +51,16 @@ export const quoteRequestSchema = z.object({
   _gotcha: z.string().optional(),
 });
 
+export const contactSchema = z.object({
+  firstName: trimmed(60).min(1, 'Enter your first name.'),
+  lastName: trimmed(60).min(1, 'Enter your last name.'),
+  email,
+  phone: phone.optional().default(''),
+  topic: optionalText(30),
+  message: trimmed(4000).min(5, 'Write a short message.'),
+  _gotcha: z.string().optional(),
+});
+
 export const reviewSchema = z.object({
   name: trimmed(100).min(1, 'Enter your name.'),
   email,

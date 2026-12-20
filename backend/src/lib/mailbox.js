@@ -220,6 +220,12 @@ const smtp = async () => (await lib('nodemailer', () => import('nodemailer'))).c
   auth: { user: config.mail.user, pass: config.mail.password },
 });
 
+/** A one-off email from the company mailbox (site notifications). Not filed in Sent. */
+export async function sendNotification({ to, subject, text, replyTo }) {
+  assertConfigured();
+  await (await smtp()).sendMail({ from: { name: 'Real Moving Canada Website', address: config.mail.user }, to, subject, text, ...(replyTo ? { replyTo } : {}) });
+}
+
 const clean = (list) => (list || []).map((s) => String(s).trim()).filter(Boolean);
 
 export async function sendMail({ to, cc, subject, text, inReplyTo, references }) {

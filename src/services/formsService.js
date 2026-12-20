@@ -46,7 +46,7 @@ export function submitQuoteRequest(q) {
 
 export function submitContactMessage(m) {
   const name = `${m.firstName} ${m.lastName}`.trim();
-  return submitToFormspree({
+  return sendToBoth(() => post('/public/contact', m), () => submitToFormspree({
     'Name': name,
     'Email': m.email,
     'Phone': m.phone || '—',
@@ -54,7 +54,7 @@ export function submitContactMessage(m) {
     'Message': m.message,
     _replyto: m.email,
     _gotcha: m._gotcha,
-  }, { subject: `New contact message — ${labelFor(CONTACT_TOPICS, m.topic)}` });
+  }, { subject: `New contact message — ${labelFor(CONTACT_TOPICS, m.topic)}` }));
 }
 
 export function submitReview(r) {
