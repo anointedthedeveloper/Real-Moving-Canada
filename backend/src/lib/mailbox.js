@@ -1,9 +1,18 @@
-import { ImapFlow } from 'imapflow';
-import { simpleParser } from 'mailparser';
-import nodemailer from 'nodemailer';
-import sanitizeHtml from 'sanitize-html';
 import { config } from '../config.js';
 import { unavailable, notFound, badRequest } from './errors.js';
+
+/**
+ * The mail libraries are loaded on first use, so the rest of the API (sign-in, quotes…)
+ * keeps working even on a host whose Node version can't run one of them.
+ */
+const lib = async (name) => {
+  try {
+    const m = await import(name);
+    return m.default && !m.ImapFlow && !m.simpleParser ? m.default : m;
+  } catch {
+    throw unavailable('The mail service can’t start on this server. Check the server’s Node version (22.12 or newer).');
+  }
+};
 
 /**
  * The staff mailbox behind the admin inbox. A short-lived IMAP connection is opened
@@ -15,6 +24,7 @@ const assertConfigured = () => {
 
 async function withImap(fn) {
   assertConfigured();
+  const { ImapFlow } = await lib('imapflow');
   const client = new ImapFlow({
     host: config.mail.imapHost,
     port: config.mail.imapPort,
@@ -39,7 +49,8 @@ async function withImap(fn) {
 const addr = (list) => (list?.value || []).map((a) => ({ name: a.name || '', address: a.address || '' }));
 
 /** Mail HTML is untrusted: strip scripts/styles and remote content, keep basic formatting. */
-export function cleanHtml(html) {
+export async function cleanHtml(html) {
+  const sanitizeHtml = await lib('sanitize-html');
   return sanitizeHtml(html, {
     allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'img'],
     allowedAttributes: { a: ['href', 'name'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], '*': ['style'] },
@@ -110,6 +121,7 @@ export async function readMessage({ folder, uid, markSeen = true }) {
     try {
       const msg = await c.fetchOne(uid, { source: true, flags: true, envelope: true }, { uid: true });
       if (!msg?.source) throw notFound('That message no longer exists.');
+      const { simpleParser } = await lib('mailparser');
       const mail = await simpleParser(msg.source);
       if (markSeen && !msg.flags.has('\\Seen')) await c.messageFlagsAdd(uid, ['\\Seen'], { uid: true });
       return {
@@ -124,7 +136,7 @@ export async function readMessage({ folder, uid, markSeen = true }) {
         references: [].concat(mail.references || []),
         seen: true,
         flagged: msg.flags.has('\\Flagged'),
-        html: mail.html ? cleanHtml(mail.html) : '',
+        html: mail.html ? await cleanHtml(mail.html) : '',
         text: mail.text || '',
         attachments: (mail.attachments || []).map((a, index) => ({ index, filename: a.filename || `attachment-${index + 1}`, contentType: a.contentType, size: a.size })),
         _mail: mail,
@@ -170,7 +182,7 @@ export async function deleteMessage({ folder, uid }) {
   });
 }
 
-const smtp = () => nodemailer.createTransport({
+const smtp = async () => (await lib('nodemailer')).createTransport({
   host: config.mail.smtpHost,
   port: config.mail.smtpPort,
   secure: config.mail.smtpPort === 465,
@@ -191,9 +203,10 @@ export async function sendMail({ to, cc, subject, text, inReplyTo, references })
     text,
     ...(inReplyTo ? { inReplyTo, references: [...clean(references), inReplyTo].join(' ') } : {}),
   };
+  const nodemailer = await lib('nodemailer');
   let info;
   try {
-    info = await smtp().sendMail(message);
+    info = await (await smtp()).sendMail(message);
   } catch (err) {
     throw unavailable(err?.responseCode === 535 ? 'The mailbox rejected the saved login. Check MAIL_USER and MAIL_PASSWORD.' : 'The email couldn’t be sent. Please try again.');
   }
