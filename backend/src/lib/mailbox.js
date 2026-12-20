@@ -220,7 +220,25 @@ const smtp = async () => (await lib('nodemailer', () => import('nodemailer'))).c
   auth: { user: config.mail.user, pass: config.mail.password },
 });
 
-/** A one-off email from the company mailbox (site notifications). Not filed in Sent. */
+/**
+ * Puts a message straight into the company inbox (IMAP "append") as a new unread email.
+ * Nothing is sent over the internet, so it can't be delayed, bounced or marked as spam.
+ */
+export async function dropInInbox({ subject, text, replyTo }) {
+  assertConfigured();
+  const nodemailer = await lib('nodemailer', () => import('nodemailer'));
+  const raw = await nodemailer.createTransport({ streamTransport: true, buffer: true }).sendMail({
+    from: { name: 'Real Moving Canada Website', address: config.mail.user },
+    to: config.mail.user,
+    subject,
+    text,
+    ...(replyTo ? { replyTo } : {}),
+    headers: { 'X-RMC-Source': 'website' },
+  });
+  await withImap(async (c) => { await c.append('INBOX', raw.message, []); });
+}
+
+/** A one-off email from the company mailbox to another address. Not filed in Sent. */
 export async function sendNotification({ to, subject, text, replyTo }) {
   assertConfigured();
   await (await smtp()).sendMail({ from: { name: 'Real Moving Canada Website', address: config.mail.user }, to, subject, text, ...(replyTo ? { replyTo } : {}) });

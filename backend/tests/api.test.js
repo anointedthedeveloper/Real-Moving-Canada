@@ -293,3 +293,28 @@ describe('website notifications', () => {
     assert.equal(res.status, 201);
   });
 });
+
+describe('admin deletes', () => {
+  test('staff can delete a request; only admins can delete users, never themselves', async () => {
+    const { default: bcrypt } = await import('bcryptjs');
+    const make = async (email, role) => {
+      await models.User.create({ firstName: 'T', lastName: 'U', email, role, passwordHash: await bcrypt.hash('correct horse', 4) });
+      const a = agent();
+      assert.equal((await a.post('/api/auth/login').set(XHR).send({ email, password: 'correct horse' })).status, 200);
+      return a;
+    };
+    const staff = await make('del-staff@example.com', 'staff');
+    const admin = await make('del-admin@example.com', 'admin');
+    await models.User.create({ firstName: 'Tmp', lastName: 'Person', email: 'tmp-delete@example.com', passwordHash: 'x' });
+
+    const q = await request(app).post('/api/public/quotes').set(XHR).send(quoteBody({ email: 'delete-me@example.com' }));
+    assert.equal((await staff.delete(`/api/admin/requests/${q.body.reference}`).set(XHR)).status, 200);
+    assert.equal((await staff.delete(`/api/admin/requests/${q.body.reference}`).set(XHR)).status, 404);
+
+    const tmp = await models.User.findOne({ email: 'tmp-delete@example.com' });
+    assert.equal((await staff.delete(`/api/admin/users/${tmp.id}`).set(XHR)).status, 403);
+    assert.equal((await admin.delete(`/api/admin/users/${tmp.id}`).set(XHR)).status, 200);
+    const me = await models.User.findOne({ email: 'del-admin@example.com' });
+    assert.equal((await admin.delete(`/api/admin/users/${me.id}`).set(XHR)).status, 400);
+  });
+});

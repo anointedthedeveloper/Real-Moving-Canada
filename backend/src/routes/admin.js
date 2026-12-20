@@ -54,6 +54,12 @@ router.patch('/requests/:reference', async (req, res) => {
   res.json({ request: doc });
 });
 
+router.delete('/requests/:reference', async (req, res) => {
+  const doc = await QuoteRequest.findOneAndDelete({ reference: req.params.reference });
+  if (!doc) throw notFound('That request no longer exists.');
+  res.json({ ok: true });
+});
+
 router.get('/reviews', async (req, res) => {
   const status = ['pending', 'published', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
   const items = await Review.find({ status }).sort({ createdAt: -1 }).limit(100);
@@ -89,6 +95,15 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
   const doc = await User.findByIdAndUpdate(req.params.id, { role: body.data.role }, { new: true });
   if (!doc) throw notFound('That user no longer exists.');
   res.json({ user: doc });
+});
+
+/** Removes an account (for example a test user). Admins only; you can't delete yourself. */
+router.delete('/users/:id', adminOnly, async (req, res) => {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw badRequest('That user link isn’t valid.');
+  if (req.params.id === String(req.user._id)) throw badRequest('You can’t delete your own account.');
+  const doc = await User.findByIdAndDelete(req.params.id);
+  if (!doc) throw notFound('That user no longer exists.');
+  res.json({ ok: true });
 });
 
 export default router;

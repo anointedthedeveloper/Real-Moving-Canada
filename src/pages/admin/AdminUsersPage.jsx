@@ -10,7 +10,7 @@ import PortalLoader from '../../components/dashboard/PortalLoader.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { fetchUsers, updateUserRole } from '../../services/adminService.js';
+import { fetchUsers, updateUserRole, deleteUser } from '../../services/adminService.js';
 import { fmtDate } from '../../utils/format.js';
 
 const TABS = [{ value: '', label: 'Everyone' }, { value: 'customer', label: 'Customers' }, { value: 'staff', label: 'Staff' }, { value: 'admin', label: 'Admins' }];
@@ -30,6 +30,11 @@ export default function AdminUsersPage() {
     if (next === 'admin' && !window.confirm(`Make ${u.email} an admin? Admins can manage every user.`)) return;
     setMsg('');
     try { await updateUserRole(u.id, next); reload(); } catch (e) { setMsg(e.message); }
+  };
+  const remove = async (u) => {
+    if (!window.confirm(`Delete the account ${u.email}? This can’t be undone.`)) return;
+    setMsg('');
+    try { await deleteUser(u.id); reload(); } catch (e) { setMsg(e.message); }
   };
   const pages = Math.max(1, Math.ceil((data?.total || 0) / (data?.perPage || 20)));
 
@@ -56,6 +61,7 @@ export default function AdminUsersPage() {
                     <option value="customer">customer</option><option value="staff">staff</option><option value="admin">admin</option>
                   </select>
                 )) },
+              { key: 'actions', label: '', render: (u) => (u.id === me?.id ? '' : <Button size="sm" variant="ghost" icon="trash" onClick={() => remove(u)} aria-label={`Delete ${u.email}`}>Delete</Button>) },
             ]}
           />
         </Panel>

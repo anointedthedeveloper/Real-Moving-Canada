@@ -11,7 +11,7 @@ import SearchInput from '../../components/dashboard/SearchInput.jsx';
 import PortalLoader from '../../components/dashboard/PortalLoader.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { fetchRequests, updateRequestStatus } from '../../services/adminService.js';
+import { fetchRequests, updateRequestStatus, deleteRequest } from '../../services/adminService.js';
 import { CONTACT_METHODS, MOVE_TYPES, PROPERTY_SIZES, PROPERTY_TYPES, labelFor } from '../../constants/options.js';
 import { SERVICES } from '../../constants/services.js';
 import { fmtDate, formatPlace } from '../../utils/format.js';
@@ -29,7 +29,7 @@ const placeRows = (p, kind) => [
   ['Size', p?.rooms ? labelFor(PROPERTY_SIZES, p.rooms) : '—'],
 ];
 
-function Detail({ r, onStatus }) {
+function Detail({ r, onStatus, onDelete }) {
   const c = r.contact || {};
   const name = `${c.firstName} ${c.lastName}`;
   return (
@@ -46,11 +46,12 @@ function Detail({ r, onStatus }) {
       <div className="request-actions">
         <Button size="sm" icon="mail" href={`mailto:${c.email}?subject=${encodeURIComponent(`Your moving quote ${r.reference}`)}`}>Email</Button>
         {c.phone && <Button size="sm" variant="outline" icon="phone" href={`tel:${c.phone}`}>Call</Button>}
+        <Button size="sm" variant="ghost" icon="trash" onClick={() => onDelete(r)}>Delete</Button>
       </div>
 
       {r.notify && (r.notify.sent
-        ? <p className="request-alert is-ok">Alert email delivered to the company inbox.</p>
-        : <p className="request-alert">No alert email was sent: {r.notify.error || 'unknown reason'}</p>)}
+        ? <p className="request-alert is-ok">Alert delivered to the company inbox.</p>
+        : <p className="request-alert">No alert reached the inbox: {r.notify.error || 'unknown reason'}</p>)}
 
       <h4 className="detail-sub">Customer</h4>
       <DetailRows rows={[
@@ -105,6 +106,12 @@ export default function AdminRequestsPage() {
     try { await updateRequestStatus(ref, next); reload(); } catch (e) { setMsg(e.message); }
   };
 
+  const remove = async (r) => {
+    if (!window.confirm(`Delete ${r.reference} from ${r.contact.firstName} ${r.contact.lastName}? This can’t be undone.`)) return;
+    setMsg('');
+    try { await deleteRequest(r.reference); setSelected(null); reload(); } catch (e) { setMsg(e.message); }
+  };
+
   return (
     <>
       <PageIntro kicker="Admin" title="Quote requests" text={`${data?.total ?? 0} request${data?.total === 1 ? '' : 's'}. Select one to see everything the customer filled in.`} />
@@ -135,7 +142,7 @@ export default function AdminRequestsPage() {
                 </nav>
               )}
             </Panel>
-            {current && <Detail r={current} onStatus={change} />}
+            {current && <Detail r={current} onStatus={change} onDelete={remove} />}
           </div>
         ) : (
           <EmptyState icon="file" title="No requests match" text="Try a different filter or search." dashed={false} />
