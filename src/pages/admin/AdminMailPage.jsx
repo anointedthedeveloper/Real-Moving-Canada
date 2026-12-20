@@ -47,6 +47,14 @@ function Compose({ draft, onClose, onSent }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    const valid = (a) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a);
+    const bad = [['To', emails(form.to)], ['Cc', emails(form.cc)]].find(([, list]) => list.some((a) => !valid(a)));
+    if (bad) {
+      const wrong = bad[1].find((a) => !valid(a));
+      setState({ busy: false, error: `“${wrong}” in the ${bad[0]} field isn’t an email address. Type the message itself in the large box below Subject.` });
+      return;
+    }
+    if (!emails(form.to).length) { setState({ busy: false, error: 'Add at least one email address in the To field.' }); return; }
     setState({ busy: true, error: '' });
     try {
       await sendMail({

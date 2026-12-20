@@ -265,3 +265,13 @@ a.stat-card:hover { border-color: var(--ink); box-shadow: var(--shadow-2); }
 .request-detail h4 { margin: 0 0 .4rem; }
 .request-detail p { margin: 0; }
 .review-actions { display: inline-flex; gap: .5rem; }
+
+/* Mail: fixed-height workspace so the list scrolls inside it and Send/Reply stay in view. */
+@media (min-width: 861px) {
+  .mail { height: calc(100vh - 210px); min-height: 560px; grid-template-rows: minmax(0, 1fr); }
+  .mail .inbox { overflow-y: auto; min-height: 0; }
+  .mail .thread { min-height: 0; overflow: hidden; }
+  .mail .mail-view, .mail .mail-compose { min-height: 0; flex: 1; }
+  .mail .mail-compose-fields, .mail .mail-content { overflow-y: auto; min-height: 0; }
+  .mail .composer { flex-shrink: 0; }
+}
