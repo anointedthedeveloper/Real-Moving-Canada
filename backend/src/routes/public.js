@@ -53,7 +53,7 @@ router.post('/quotes', rateLimit({ windowMs: 60 * 60 * 1000, max: 15 }), async (
   });
   if (req.user) await Activity.create({ userId: req.user._id, type: 'quote', title: 'Quote request submitted', reference: request.reference });
   const place = (p) => [p.address, p.city, p.province, p.postalCode].filter(Boolean).join(', ');
-  await notifyStaff({
+  const alert = await notifyStaff({
     replyTo: data.email,
     subject: `New quote request ${request.reference} — ${data.firstName} ${data.lastName}`,
     text: [
@@ -76,6 +76,7 @@ router.post('/quotes', rateLimit({ windowMs: 60 * 60 * 1000, max: 15 }), async (
       `Review and update it in the admin dashboard: ${config.frontendUrl}/admin/requests`,
     ].join('\n'),
   });
+  await QuoteRequest.updateOne({ _id: request._id }, { notify: alert }).catch(() => {});
   res.status(201).json({ reference: request.reference });
 });
 
@@ -114,7 +115,7 @@ router.post('/reviews', rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (
 router.post('/contact', rateLimit({ windowMs: 60 * 60 * 1000, max: 10 }), async (req, res) => {
   const data = contactSchema.parse(req.body);
   if (data._gotcha) return res.status(201).json({ ok: true });
-  const sent = await notifyStaff({
+  const { sent } = await notifyStaff({
     replyTo: data.email,
     subject: `New contact message — ${data.firstName} ${data.lastName}${data.topic ? ` (${data.topic})` : ''}`,
     text: `From: ${data.firstName} ${data.lastName}\nEmail: ${data.email}\nPhone: ${data.phone || '—'}\nTopic: ${data.topic || '—'}\n\n${data.message}`,

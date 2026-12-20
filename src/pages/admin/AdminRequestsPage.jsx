@@ -48,6 +48,10 @@ function Detail({ r, onStatus }) {
         {c.phone && <Button size="sm" variant="outline" icon="phone" href={`tel:${c.phone}`}>Call</Button>}
       </div>
 
+      {r.notify && (r.notify.sent
+        ? <p className="request-alert is-ok">Alert email delivered to the company inbox.</p>
+        : <p className="request-alert">No alert email was sent: {r.notify.error || 'unknown reason'}</p>)}
+
       <h4 className="detail-sub">Customer</h4>
       <DetailRows rows={[
         ['Name', name],

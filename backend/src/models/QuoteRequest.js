@@ -22,6 +22,8 @@ const quoteRequestSchema = new mongoose.Schema({
   storageDetails: { type: String, maxlength: 500 },
   notes: { type: String, maxlength: 3000 },
   status: { type: String, enum: ['new', 'reviewing', 'quoted', 'closed'], default: 'new', index: true },
+  /** Whether the alert email to the team's inbox went out, and why not if it didn't. */
+  notify: { sent: Boolean, error: { type: String, maxlength: 300 } },
 }, { timestamps: true });
 
 publicJson(quoteRequestSchema);

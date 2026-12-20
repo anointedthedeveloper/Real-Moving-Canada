@@ -293,3 +293,5 @@ a.stat-card:hover { border-color: var(--ink); box-shadow: var(--shadow-2); }
 .request-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .5rem; }
 .request-chips .chip { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; }
 .request-notes { white-space: pre-wrap; margin: 0; font-size: .9rem; background: var(--paper); border-radius: var(--r); padding: .8rem 1rem; }
+.request-alert { margin: .9rem 0 0; padding: .55rem .8rem; border-radius: var(--r); font-size: .82rem; background: #FDECEC; color: #8E1A1F; }
+.request-alert.is-ok { background: #E8F5EC; color: #1E6B3A; }
