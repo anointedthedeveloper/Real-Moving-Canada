@@ -27,10 +27,8 @@ const quoted = (m) => `\n\nOn ${fmtDate(m.date, { hour: 'numeric', minute: '2-di
  * Message body: the cleaned email in a sandboxed frame. A Content-Security-Policy inside the
  * frame blocks every remote load (tracking pixels, fonts, CSS images) until "Show images".
  */
-function Body({ message }) {
-  const [showImages, setShowImages] = useState(false);
+function Body({ message, showImages }) {
   const [height, setHeight] = useState(240);
-  useEffect(() => { setShowImages(false); }, [message.uid]);
   const doc = useMemo(() => {
     if (!message.html) return '';
     const csp = `default-src 'none'; style-src 'unsafe-inline'; font-src data:${showImages ? ' https: http:' : ''}; img-src data:${showImages ? ' https: http:' : ''}`;
@@ -48,11 +46,6 @@ function Body({ message }) {
   };
   return (
     <>
-      {message.hasRemoteImages && !showImages && (
-        <Notice tone="info" className="mail-images-note" action={<Button size="sm" variant="outline" onClick={() => setShowImages(true)}>Show images</Button>}>
-          Images are hidden to protect your privacy. Only show them for senders you trust.
-        </Notice>
-      )}
       <iframe
         key={`${message.uid}-${showImages}`} title="Message content" className="mail-frame" srcDoc={doc} style={{ height }}
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" onLoad={fit}
@@ -64,6 +57,7 @@ function Body({ message }) {
 function Compose({ draft, onClose, onSent }) {
   const [form, setForm] = useState(draft);
   const [state, setState] = useState({ busy: false, error: '' });
+  const [showCc, setShowCc] = useState(Boolean(draft.cc));
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const emails = (v) => v.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
 
@@ -97,10 +91,12 @@ function Compose({ draft, onClose, onSent }) {
       </header>
       <div className="mail-compose-fields">
         <label className="mail-field"><span>To</span><input className="input" value={form.to} onChange={set('to')} placeholder="name@example.com" autoComplete="off" required /></label>
-        <label className="mail-field"><span>Cc</span><input className="input" value={form.cc} onChange={set('cc')} autoComplete="off" /></label>
-        <label className="mail-field"><span>Subject</span><input className="input" value={form.subject} onChange={set('subject')} maxLength={200} required /></label>
+        {showCc
+          ? <label className="mail-field"><span>Cc</span><input className="input" value={form.cc} onChange={set('cc')} placeholder="Optional: more email addresses" autoComplete="off" /></label>
+          : <div className="mail-field"><span /><button type="button" className="link mail-cc-link" onClick={() => setShowCc(true)}>Add Cc</button></div>}
+        <label className="mail-field"><span>Subject</span><input className="input" value={form.subject} onChange={set('subject')} placeholder="Subject" maxLength={200} required /></label>
         <label className="sr-only" htmlFor="mail-body">Message</label>
-        <textarea id="mail-body" className="input mail-body-input" value={form.text} onChange={set('text')} placeholder="Write your message…" required />
+        <textarea id="mail-body" className="input mail-body-input" value={form.text} onChange={set('text')} placeholder="Type your message here…" required />
       </div>
       {state.error && <Notice tone="error" className="thread-error">{state.error}</Notice>}
       <footer className="composer">
@@ -125,6 +121,11 @@ export default function AdminMailPage() {
   const [msgState, setMsgState] = useState({ loading: false, error: null });
   const [compose, setCompose] = useState(null);
   const [toast, setToast] = useState('');
+  const [alwaysImages, setAlwaysImages] = useState(() => { try { return localStorage.getItem('rmc_mail_images') === '1'; } catch { return false; } });
+  const [imagesOn, setImagesOn] = useState(false);
+  useEffect(() => { setImagesOn(false); }, [openUid, folder]);
+  const showImages = alwaysImages || imagesOn;
+  const rememberImages = () => { try { localStorage.setItem('rmc_mail_images', '1'); } catch { /* ignore */ } setAlwaysImages(true); };
 
   useEffect(() => { const t = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 400); return () => clearTimeout(t); }, [query]);
 
@@ -259,7 +260,17 @@ export default function AdminMailPage() {
                 <small>To: {message.to.map((a) => a.address).join(', ') || '—'}{message.cc.length > 0 && ` · Cc: ${message.cc.map((a) => a.address).join(', ')}`}</small>
                 <small>{fmtDate(message.date, { hour: 'numeric', minute: '2-digit' })}</small>
               </div>
-              <div className="mail-content"><Body message={message} /></div>
+              {message.html && message.hasRemoteImages && !showImages && (
+                <Notice tone="info" className="mail-images-note" action={(
+                  <span className="review-actions">
+                    <Button size="sm" onClick={() => setImagesOn(true)}>Show images</Button>
+                    <Button size="sm" variant="outline" onClick={rememberImages}>Always show</Button>
+                  </span>
+                )}>
+                  Images are hidden to protect your privacy. Senders can use them to see when you open a message.
+                </Notice>
+              )}
+              <div className="mail-content"><Body message={message} showImages={showImages} /></div>
               {message.attachments.length > 0 && (
                 <ul className="mail-attachments" aria-label="Attachments">
                   {message.attachments.map((a) => (

@@ -277,3 +277,5 @@ a.stat-card:hover { border-color: var(--ink); box-shadow: var(--shadow-2); }
 }
 .mail-images-note { margin-bottom: .9rem; }
 .mail-frame { background: var(--white); }
+.mail-images-note { margin: .75rem 1.25rem 0; flex-shrink: 0; }
+.mail-cc-link { justify-self: start; font-size: .85rem; }
