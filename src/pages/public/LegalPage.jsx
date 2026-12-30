@@ -3,12 +3,15 @@ import Kicker from '../../components/common/Kicker.jsx';
 import { PRIVACY, TERMS, LEGAL_UPDATED } from '../../constants/legal.js';
 import { COMPANY } from '../../constants/company.js';
 import { fmtDate } from '../../utils/format.js';
+import { breadcrumbJsonLd } from '../../constants/seo.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 
 /** Privacy Policy (/privacy) and Terms of Service (/terms), with an in-page contents list. */
 export default function LegalPage({ kind }) {
   const doc = kind === 'privacy' ? PRIVACY : TERMS;
-  useDocumentTitle(doc.title, doc.intro.slice(0, 155));
+  useDocumentTitle(doc.title, `${doc.title} for ${COMPANY.legalName}, a moving company based in Saskatoon, Saskatchewan.`, {
+    jsonLd: breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: doc.title, path: `/${kind}` }]),
+  });
   return (
     <>
       <section className="legal-hero">

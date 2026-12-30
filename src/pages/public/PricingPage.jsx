@@ -5,7 +5,7 @@ import Icon from '../../components/common/Icon.jsx';
 import Button from '../../components/common/Button.jsx';
 import MovingCalculator from '../../components/estimate/MovingCalculator.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { keywordsFor, faqJsonLd } from '../../constants/seo.js';
+import { keywordsFor, faqJsonLd, breadcrumbJsonLd } from '../../constants/seo.js';
 import { photo } from '../../constants/photos.js';
 
 const heroImage = photo('hallway-boxes');
@@ -32,9 +32,9 @@ const FAQ = [
 ];
 
 export default function PricingPage() {
-  useDocumentTitle('Moving Costs in Canada — Instant Moving Estimate', 'How much do movers cost in Canada? See what shapes the price of your move — distance, home size, date, packing and storage — and get an instant moving estimate.', {
+  useDocumentTitle('Moving Costs in Canada — Instant Estimate', 'How much do movers cost in Canada? See what shapes the price — distance, home size, date and packing — and get an instant moving estimate.', {
     keywords: keywordsFor('pricing'),
-    jsonLd: faqJsonLd(FAQ),
+    jsonLd: [faqJsonLd(FAQ), breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Pricing', path: '/pricing' }])],
   });
   return (
     <>

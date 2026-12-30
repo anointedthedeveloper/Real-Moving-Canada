@@ -1,6 +1,7 @@
 # Build output, dependencies and local secrets (each app also has its own .gitignore)
 node_modules/
 dist/
+.ssr/
 .env
 .env.*
 !.env.example

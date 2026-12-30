@@ -14,16 +14,13 @@ npm run build     # production build into dist/
 npm start         # serves dist/ at http://localhost:3000 (zero-dependency Node server)
 ```
 
-**Vercel** — `vercel.json` builds with Vite into `dist/`, rewrites every page URL to
-`index.html` (so a refresh on any route works and unknown URLs show the app's 404
-page), and caches the hashed files in `/assets/` for a year while always
-revalidating `index.html`, so a new deploy shows up on the next reload.
+**Vercel** — `vercel.json` builds into `dist/`, where every public page is its own
+pre-rendered HTML file. It redirects old URLs, sends account and admin URLs to the
+`app.html` shell, and unknown URLs get `404.html` with a real 404 status. Hashed files
+in `/assets/` are cached for a year; HTML is always revalidated.
 
-`server.js` (for running the build yourself) serves real files from `dist/` and answers every other path with
-`index.html`, so a hard refresh on any route (e.g. `/services/storage`,
-`/dashboard/quotes`) works and unknown URLs show the app's own 404 page. Any static
-host works the same way once it is configured to fall back to `index.html`
-(Netlify `_redirects`, Vercel rewrites, nginx `try_files`).
+`server.js` (for running the build yourself) does the same, reading the redirects from
+`vercel.json`. Another static host needs the same rules.
 
 ## Structure
 
@@ -92,11 +89,13 @@ npm run test:api     # backend tests
   through `useDocumentTitle()` (`src/hooks/useDocumentTitle.js`); keyword lists live in
   `src/constants/seo.js`. Service pages add `Service` + breadcrumb data, the home and
   pricing pages add FAQ data. Account and dashboard pages are `noindex`.
-- `npm run build` also writes `dist/sitemap.xml` and `dist/robots.txt`
-  (`scripts/generate-seo.mjs`).
-- **Set `VITE_SITE_URL`** (Vercel → Settings → Environment Variables) to the real domain
-  once there is one — canonical links, social previews and the sitemap all use it.
-  It defaults to `https://realmovingcanada.ca`.
+- `npm run build` pre-renders each public page to HTML with its own tags and content
+  (`scripts/prerender.mjs`), and writes `sitemap.xml`, `robots.txt`, `404.html` and
+  `app.html`. **A new public route must be added to `PAGES` in that script**, or it
+  returns a 404 in production. New account routes need a rewrite in `vercel.json` and
+  an entry in `PRIVATE` in `server.js`.
+- `VITE_SITE_URL` defaults to `https://www.realmovingcanada.ca`. Keep the `www`: the bare
+  domain redirects to it, and canonical links and the sitemap must not point at a redirect.
 
 ## Notes
 

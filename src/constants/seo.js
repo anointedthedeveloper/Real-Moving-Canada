@@ -2,15 +2,15 @@ import { COMPANY } from './company.js';
 
 /**
  * Search and social metadata. SITE_URL is the public address used for canonical
- * links, the sitemap and social previews — set VITE_SITE_URL when the site moves
- * to its own domain (e.g. https://realmovingcanada.ca).
+ * links, the sitemap and social previews (override with VITE_SITE_URL). It must be the
+ * www address: the bare domain redirects there, and canonical links can't point at a redirect.
  */
-export const SITE_URL = (import.meta.env?.VITE_SITE_URL || 'https://realmovingcanada.ca').replace(/\/+$/, '');
+export const SITE_URL = (import.meta.env?.VITE_SITE_URL || 'https://www.realmovingcanada.ca').replace(/\/+$/, '');
 export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 /** Search phrases people use when looking for movers in Canada, used across the site. */
 export const BASE_KEYWORDS = [
-  'Real Moving Canada', 'movers Canada', 'moving company Canada', 'moving in Canada', 'Canada movers',
+  'Real Moving Canada', 'movers in Canada', 'movers in Saskatoon', 'movers in Saskatchewan', 'movers Canada', 'moving company Canada', 'moving in Canada', 'Canada movers',
   'Canadian moving company', 'movers near me', 'moving services Canada', 'professional movers',
   'Saskatoon movers', 'moving company Saskatoon', 'Saskatchewan movers', 'movers Saskatchewan',
   'local movers', 'long distance movers Canada', 'cross-country movers Canada', 'interprovincial movers',
@@ -35,30 +35,6 @@ export const PAGE_KEYWORDS = {
 };
 
 export const keywordsFor = (page, extra = []) => [...new Set([...(PAGE_KEYWORDS[page] || []), ...extra, ...BASE_KEYWORDS])].join(', ');
-
-/** schema.org business record — also embedded statically in index.html. */
-export const businessJsonLd = () => ({
-  '@context': 'https://schema.org',
-  '@type': 'MovingCompany',
-  '@id': `${SITE_URL}/#business`,
-  name: COMPANY.name,
-  legalName: COMPANY.legalName,
-  slogan: COMPANY.motto,
-  url: SITE_URL,
-  logo: `${SITE_URL}/icon-192.png`,
-  image: OG_IMAGE,
-  telephone: COMPANY.phoneTel,
-  email: COMPANY.email,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: COMPANY.address.street,
-    addressLocality: COMPANY.address.city,
-    addressRegion: COMPANY.address.provinceCode,
-    postalCode: COMPANY.address.postal,
-    addressCountry: 'CA',
-  },
-  areaServed: { '@type': 'Country', name: 'Canada' },
-});
 
 export const faqJsonLd = (items) => ({
   '@context': 'https://schema.org',

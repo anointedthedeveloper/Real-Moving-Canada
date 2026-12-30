@@ -6,13 +6,13 @@ import Icon from '../../components/common/Icon.jsx';
 import ContactForm from '../../components/forms/ContactForm.jsx';
 import { COMPANY, MAP_EMBED_URL, MAP_DIRECTIONS_URL } from '../../constants/company.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { keywordsFor, businessJsonLd } from '../../constants/seo.js';
+import { keywordsFor, breadcrumbJsonLd } from '../../constants/seo.js';
 import truckBanner from '../../assets/images/truck-banner.webp';
 
 export default function ContactPage() {
-  useDocumentTitle('Contact Our Movers — Saskatoon, Saskatchewan', `Contact Real Moving Canada: call ${COMPANY.phone}, email ${COMPANY.email}, or visit ${COMPANY.address.street}, Saskatoon. Ask about your move or start a free moving quote.`, {
+  useDocumentTitle('Contact Our Saskatoon Movers', `Contact Real Moving Canada: call ${COMPANY.phone}, email ${COMPANY.email}, or visit ${COMPANY.address.street}, Saskatoon. Get a free moving quote.`, {
     keywords: keywordsFor('contact'),
-    jsonLd: businessJsonLd(),
+    jsonLd: breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }]),
   });
   const { address } = COMPANY;
   return (

@@ -12,8 +12,8 @@ export default function ServiceAreasPanel() {
       <div className="wrap areas-panel">
         <div>
           <Kicker>Service areas</Kicker>
-          <h2 id="areas-title">Planning a move in your area?</h2>
-          <p className="lead">Enter your origin and destination in the quote flow so we can understand your route.</p>
+          <h2 id="areas-title">Movers in Saskatoon and across Canada</h2>
+          <p className="lead">Based in Saskatoon, Saskatchewan, we plan moves in every province and territory. Enter your origin and destination in the quote flow so we can understand your route.</p>
           <Button to="/quote" iconRight="arrow-right">Check your move</Button>
         </div>
         <ul className="areas-list card">

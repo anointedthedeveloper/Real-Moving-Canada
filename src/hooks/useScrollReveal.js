@@ -8,6 +8,9 @@ const SELECTOR = [
   '.legal-body > section', '.map-frame', '.center-block', '.not-found > *',
 ].join(',');
 
+// The first screen of a pre-rendered page is already visible: hiding it to fade it in would flash.
+let firstPage = !import.meta.env.SSR && !!document.getElementById('root')?.dataset.prerendered;
+
 const MAX_STAGGER = 6;
 const STEP_MS = 70;
 
@@ -54,6 +57,7 @@ export function useScrollReveal(rootRef) {
       found.forEach((el) => {
         if (el.dataset.revealed) return;
         el.dataset.revealed = 'true';
+        if (firstPage && el.getBoundingClientRect().top < window.innerHeight) return;
         const siblings = [...el.parentElement.children].filter((c) => c.matches(SELECTOR));
         const index = Math.min(siblings.indexOf(el), MAX_STAGGER);
         el.style.setProperty('--reveal-delay', `${Math.max(index, 0) * STEP_MS}ms`);
@@ -64,6 +68,7 @@ export function useScrollReveal(rootRef) {
     };
 
     prepare(root);
+    firstPage = false;
     const mo = new MutationObserver((mutations) => {
       mutations.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) prepare(n); }));
     });

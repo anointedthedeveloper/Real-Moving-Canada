@@ -6,11 +6,13 @@ import { photo } from './photos.js';
  * original site where a matching service existed; the old per-service slugs are
  * redirected to the closest entry here (see LEGACY_SERVICE_REDIRECTS).
  *
+ * `seoTitle` is the page title shown in search results.
  * `quoteValue` is the checkbox value used by the quote flow for this service.
  */
 export const SERVICES = [
   {
     slug: 'residential',
+    seoTitle: 'Residential Movers in Saskatoon & Canada',
     name: 'Residential',
     title: 'Residential moving',
     icon: 'home',
@@ -30,6 +32,7 @@ export const SERVICES = [
   },
   {
     slug: 'commercial-office',
+    seoTitle: 'Office & Commercial Movers in Saskatoon',
     name: 'Commercial / Office',
     title: 'Commercial and office moving',
     icon: 'building',
@@ -49,6 +52,7 @@ export const SERVICES = [
   },
   {
     slug: 'local-long-distance',
+    seoTitle: 'Local & Long-Distance Movers in Canada',
     name: 'Local & Long-Distance',
     title: 'Local and long-distance moving',
     icon: 'route',
@@ -68,6 +72,7 @@ export const SERVICES = [
   },
   {
     slug: 'packing-unpacking',
+    seoTitle: 'Packing & Unpacking Services in Saskatoon',
     name: 'Packing / Unpacking',
     title: 'Packing and unpacking',
     icon: 'box',
@@ -87,6 +92,7 @@ export const SERVICES = [
   },
   {
     slug: 'loading-unloading',
+    seoTitle: 'Loading & Unloading Help in Saskatoon',
     name: 'Loading / Unloading',
     title: 'Loading and unloading',
     icon: 'truck',
@@ -106,6 +112,7 @@ export const SERVICES = [
   },
   {
     slug: 'furniture-disassembly-reassembly',
+    seoTitle: 'Furniture Disassembly in Saskatoon',
     name: 'Furniture Disassembly / Reassembly',
     title: 'Furniture disassembly and reassembly',
     icon: 'sliders',
@@ -125,6 +132,7 @@ export const SERVICES = [
   },
   {
     slug: 'furniture-appliance-moving',
+    seoTitle: 'Furniture & Appliance Movers in Saskatoon',
     name: 'Furniture & Appliance Moving',
     title: 'Furniture and appliance moving',
     icon: 'sofa',
@@ -144,6 +152,7 @@ export const SERVICES = [
   },
   {
     slug: 'junk-removal',
+    seoTitle: 'Junk Removal in Saskatoon',
     name: 'Junk Removal',
     title: 'Junk removal',
     icon: 'trash',
@@ -163,6 +172,7 @@ export const SERVICES = [
   },
   {
     slug: 'cleanouts',
+    seoTitle: 'House, Garage & Estate Cleanouts in Saskatoon',
     name: 'Household, Garage, Basement, Attic, Construction, and Estate Cleanouts',
     shortName: 'Cleanouts',
     title: 'Cleanouts',
@@ -183,6 +193,7 @@ export const SERVICES = [
   },
   {
     slug: 'moving-supplies',
+    seoTitle: 'Moving Boxes & Supplies in Saskatoon',
     name: 'Moving Supplies',
     title: 'Moving supplies',
     icon: 'box',
@@ -202,6 +213,7 @@ export const SERVICES = [
   },
   {
     slug: 'storage',
+    seoTitle: 'Moving & Storage in Saskatoon',
     name: 'Storage',
     title: 'Short-term and long-term storage',
     icon: 'warehouse',
@@ -221,6 +233,7 @@ export const SERVICES = [
   },
   {
     slug: 'heavy-oversized-items',
+    seoTitle: 'Piano & Heavy Item Movers in Saskatoon',
     name: 'Heavy / Oversized Items',
     title: 'Heavy and oversized items',
     icon: 'scale',

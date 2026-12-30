@@ -6,7 +6,7 @@
   "description": "Real Moving Canada \u2014 public website, quote flow and customer portal (React + Vite).",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/generate-seo.mjs",
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "start": "node server.js",
     "dev:api": "npm --prefix backend run dev",

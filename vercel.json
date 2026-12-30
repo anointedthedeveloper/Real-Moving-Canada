@@ -4,14 +4,111 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/book",
+      "destination": "/quote",
+      "permanent": true
+    },
+    {
+      "source": "/services/local-moving",
+      "destination": "/services/local-long-distance",
+      "permanent": true
+    },
+    {
+      "source": "/services/long-distance-moving",
+      "destination": "/services/local-long-distance",
+      "permanent": true
+    },
+    {
+      "source": "/services/vehicle-shipping",
+      "destination": "/services/local-long-distance",
+      "permanent": true
+    },
+    {
+      "source": "/services/apartment-condo-moving",
+      "destination": "/services/residential",
+      "permanent": true
+    },
+    {
+      "source": "/services/full-service-packing",
+      "destination": "/services/packing-unpacking",
+      "permanent": true
+    },
+    {
+      "source": "/services/partial-packing",
+      "destination": "/services/packing-unpacking",
+      "permanent": true
+    },
+    {
+      "source": "/services/custom-crating",
+      "destination": "/services/packing-unpacking",
+      "permanent": true
+    },
+    {
+      "source": "/services/unpacking-debris-removal",
+      "destination": "/services/packing-unpacking",
+      "permanent": true
+    },
+    {
+      "source": "/services/piano-heavy-item-moving",
+      "destination": "/services/heavy-oversized-items",
+      "permanent": true
+    },
+    {
+      "source": "/services/office-commercial-relocation",
+      "destination": "/services/commercial-office",
+      "permanent": true
+    },
+    {
+      "source": "/services/disassembly-reassembly",
+      "destination": "/services/furniture-disassembly-reassembly",
+      "permanent": true
+    },
+    {
+      "source": "/services/storage-solutions",
+      "destination": "/services/storage",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "https://real-moving-canada-ybcg-eta.vercel.app/api/:path*"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/dashboard/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/signed-out",
+      "destination": "/app.html"
     }
   ],
   "headers": [

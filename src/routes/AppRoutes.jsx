@@ -9,17 +9,18 @@ import RequireRole from './RequireRole.jsx';
 import PageSkeleton from '../components/common/PageSkeleton.jsx';
 import HomePage from '../pages/public/HomePage.jsx';
 import NotFoundPage from '../pages/public/NotFoundPage.jsx';
+import { load, lazyPage } from './publicPages.js';
 
 // Everything except the home page is code-split so the first load stays small.
-const ServicesPage = lazy(() => import('../pages/public/ServicesPage.jsx'));
-const ServiceDetailPage = lazy(() => import('../pages/public/ServiceDetailPage.jsx'));
-const AboutPage = lazy(() => import('../pages/public/AboutPage.jsx'));
-const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'));
-const PricingPage = lazy(() => import('../pages/public/PricingPage.jsx'));
-const ServiceAreasPage = lazy(() => import('../pages/public/ServiceAreasPage.jsx'));
-const ReviewsPage = lazy(() => import('../pages/public/ReviewsPage.jsx'));
-const LegalPage = lazy(() => import('../pages/public/LegalPage.jsx'));
-const QuotePage = lazy(() => import('../pages/public/QuotePage.jsx'));
+const ServicesPage = lazyPage(load.services);
+const ServiceDetailPage = lazyPage(load.serviceDetail);
+const AboutPage = lazyPage(load.about);
+const ContactPage = lazyPage(load.contact);
+const PricingPage = lazyPage(load.pricing);
+const ServiceAreasPage = lazyPage(load.serviceAreas);
+const ReviewsPage = lazyPage(load.reviews);
+const LegalPage = lazyPage(load.legal);
+const QuotePage = lazyPage(load.quote);
 const LoginPage = lazy(() => import('../pages/auth/LoginPage.jsx'));
 const SignupPage = lazy(() => import('../pages/auth/SignupPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage.jsx'));

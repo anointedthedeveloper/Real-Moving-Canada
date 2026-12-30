@@ -4,7 +4,7 @@ import SectionHeader from '../../components/common/SectionHeader.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import CtaBand from '../../components/layout/CtaBand.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { keywordsFor, businessJsonLd, breadcrumbJsonLd } from '../../constants/seo.js';
+import { keywordsFor, breadcrumbJsonLd } from '../../constants/seo.js';
 import { COMPANY, BRAND } from '../../constants/company.js';
 import { photo } from '../../constants/photos.js';
 
@@ -24,9 +24,9 @@ const VALUES = [
 ];
 
 export default function AboutPage() {
-  useDocumentTitle('About Us — Saskatoon Movers Moving Canada Forward', 'Real Moving Canada is a Saskatoon-based moving company helping households and businesses move within their city, between provinces and across Canada — with careful work, honest estimates and clear communication.', {
+  useDocumentTitle('About Us — Saskatoon Moving Company', 'Real Moving Canada is a Saskatoon moving company helping homes and businesses move locally, between provinces and across Canada with careful, honest work.', {
     keywords: keywordsFor('about'),
-    jsonLd: [businessJsonLd(), breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }])],
+    jsonLd: breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }]),
   });
   return (
     <>

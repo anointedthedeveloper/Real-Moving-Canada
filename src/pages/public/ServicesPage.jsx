@@ -10,7 +10,7 @@ import { photo } from '../../constants/photos.js';
 const heroImage = photo('crew-truck-loading');
 
 export default function ServicesPage() {
-  useDocumentTitle('Moving Services in Canada — Residential, Commercial & Long-Distance', 'Moving services across Canada: residential and office moves, local and long-distance moving, packing, loading, furniture and appliance moving, storage, junk removal and cleanouts.', {
+  useDocumentTitle('Moving Services in Saskatoon & Canada', 'Residential, office, local and long-distance moving, packing, storage, junk removal and cleanouts in Saskatoon and across Canada. Get a free quote.', {
     keywords: keywordsFor('services', SERVICES.map((s) => `${s.title} Canada`)),
     jsonLd: [breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Services', path: '/services' }])],
   });

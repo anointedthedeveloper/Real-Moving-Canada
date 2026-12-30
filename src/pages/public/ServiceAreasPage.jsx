@@ -1,6 +1,5 @@
 import PageHero from '../../components/common/PageHero.jsx';
 import Button from '../../components/common/Button.jsx';
-import { SkeletonCard } from '../../components/common/Skeleton.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { keywordsFor, breadcrumbJsonLd } from '../../constants/seo.js';
@@ -13,13 +12,14 @@ const heroImage = photo('clipboard-check');
 const slug = (region) => region.toLowerCase().replace(/\s+/g, '-');
 
 export default function ServiceAreasPage() {
-  useDocumentTitle('Service Areas — Movers Across Canada, Coast to Coast', 'Moving in Canada? Real Moving Canada plans local and long-distance moves in British Columbia, Alberta, Saskatchewan, Manitoba, Ontario, Quebec, the Atlantic provinces and the North.', {
+  useDocumentTitle('Service Areas — Movers Across Canada', 'Movers in Saskatoon serving all of Canada: BC, Alberta, Saskatchewan, Manitoba, Ontario, Quebec, the Atlantic provinces and the North.', {
     keywords: keywordsFor('areas'),
     jsonLd: breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Service Areas', path: '/service-areas' }]),
   });
-  const { data: areas, loading } = useAsync(loadServiceAreas);
+  const { data } = useAsync(loadServiceAreas);
+  const areas = data || PROVINCES; // shown until the live list arrives, and in the pre-rendered page
 
-  const byCode = Object.fromEntries((areas || []).map((a) => [a.code, a]));
+  const byCode = Object.fromEntries(areas.map((a) => [a.code, a]));
   const active = PROVINCES
     .map((p) => ({ ...p, ...(byCode[p.code] || {}), isActive: !!byCode[p.code] && byCode[p.code].isActive !== false }))
     .filter((p) => p.isActive);
@@ -28,14 +28,12 @@ export default function ServiceAreasPage() {
     <>
       <PageHero
         kicker="Service areas" title="Moving across Canada"
-        text="We plan moves within and between Canada’s provinces and territories. Find your region below, then start a quote with your route."
+        text="Based in Saskatoon, we plan moves within and between Canada’s provinces and territories. Find your region below, then start a quote with your route."
         image={heroImage} imageAlt="Two movers reviewing a checklist beside a moving truck"
       />
       <section className="section" aria-label="Regions">
         <div className="wrap">
-          {loading ? (
-            <div className="region-grid" aria-busy="true">{[1, 2, 3].map((i) => <SkeletonCard key={i} />)}</div>
-          ) : REGION_ORDER.map((region) => {
+          {REGION_ORDER.map((region) => {
             const list = active.filter((p) => p.region === region);
             if (!list.length) return null;
             return (

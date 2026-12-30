@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import PageHero from '../../components/common/PageHero.jsx';
 import SectionHeader from '../../components/common/SectionHeader.jsx';
 import Kicker from '../../components/common/Kicker.jsx';
@@ -6,7 +6,7 @@ import Button from '../../components/common/Button.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import ServiceGrid from '../../components/services/ServiceGrid.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
-import { SERVICE_BY_SLUG, LEGACY_SERVICE_REDIRECTS } from '../../constants/services.js';
+import { SERVICE_BY_SLUG, LEGACY_SERVICE_REDIRECTS, serviceLabel } from '../../constants/services.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { keywordsFor, serviceJsonLd, breadcrumbJsonLd, SITE_URL } from '../../constants/seo.js';
 
@@ -14,11 +14,12 @@ import { keywordsFor, serviceJsonLd, breadcrumbJsonLd, SITE_URL } from '../../co
 export default function ServiceDetailPage() {
   const { serviceId } = useParams();
   const service = SERVICE_BY_SLUG[serviceId];
-  const pageTitle = service ? `${service.title[0].toUpperCase()}${service.title.slice(1)} in Saskatoon & Across Canada` : 'Service not found';
-  useDocumentTitle(pageTitle, service && `${service.summary} Real Moving Canada — ${service.title} in Saskatoon, Saskatchewan and across Canada. Get a free quote.`, {
-    keywords: service && keywordsFor('services', [`${service.title} Canada`, `${service.title} Saskatoon`, `${service.name.toLowerCase()} movers`, ...service.idealFor]),
-    jsonLd: service && [serviceJsonLd(service), breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Services', path: '/services' }, { name: service.name, path: `/services/${service.slug}` }])],
+  const pageTitle = service ? service.seoTitle : 'Service not found';
+  useDocumentTitle(pageTitle, service && `${service.summary} Based in Saskatoon, serving Canada.`, {
+    keywords: service && keywordsFor('services', [service.seoTitle, `${service.title} Canada`, `${service.title} Saskatoon`, `${service.name.toLowerCase()} movers`, ...service.idealFor]),
+    jsonLd: service && [serviceJsonLd(service), breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Services', path: '/services' }, { name: serviceLabel(service), path: `/services/${service.slug}` }])],
     image: service?.image ? new URL(service.image.src, SITE_URL).href : undefined,
+    imageAlt: service?.imageAlt,
   });
 
   if (!service) {
@@ -43,6 +44,7 @@ export default function ServiceDetailPage() {
             </ul>
             <h3 className="mt-2">Ideal for</h3>
             <ul className="pill-list">{service.idealFor.map((i) => <li key={i}>{i}</li>)}</ul>
+            <p className="mt-2">We’re based in Saskatoon, Saskatchewan. <Link className="link" to="/service-areas">See the areas we serve across Canada</Link>.</p>
           </div>
           <aside className="card card-pad detail-aside">
             <h3>Start your {service.title.toLowerCase()} quote</h3>

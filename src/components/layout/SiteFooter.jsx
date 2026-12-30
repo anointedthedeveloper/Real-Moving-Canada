@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../common/Logo.jsx';
 import { COMPANY } from '../../constants/company.js';
@@ -6,6 +7,9 @@ import { SERVICE_BY_SLUG, FOOTER_SERVICE_SLUGS, serviceLabel } from '../../const
 
 export default function SiteFooter() {
   const { address } = COMPANY;
+  // Starts from the build year so it matches the pre-rendered HTML.
+  const [year, setYear] = useState(__BUILD_YEAR__);
+  useEffect(() => setYear(new Date().getFullYear()), []);
   return (
     <footer className="site-footer">
       <div className="wrap footer-grid">
@@ -37,7 +41,7 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="wrap footer-bottom">
-        <span>© {new Date().getFullYear()} {COMPANY.legalName}</span>
+        <span>© {year} {COMPANY.legalName}</span>
         <span><Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span>
       </div>
     </footer>
